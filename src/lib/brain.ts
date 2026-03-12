@@ -237,14 +237,19 @@ export function debtPaymentEstimate(p: Partial<UserProfile>): string {
  */
 export function emergencyGoal(p: Partial<UserProfile>): string {
     const city = getEffectiveCityData(p);
+    const bufferMonths = p.unemploymentBufferMonths ?? 3;
     // Rough monthly expenses estimate
     const monthlyEst = Math.round((city.medianRent1BR * 0.8 + 600) / 100) * 100;
-    const fundGoal = monthlyEst * 3;
+    const fundGoal = monthlyEst * bufferMonths;
+
+    const riskNote = p.layoffRiskPerception === 'high' || p.industryVolatility === 'volatile'
+        ? ` Given your career risk assessment, we're targeting a **${bufferMonths}-month** buffer instead of the standard 3.`
+        : '';
 
     if (p.emergencyReady === 'cash') {
-        return `💵 You're already prepared for emergencies — that's a great foundation. Your first milestone will be growing that cushion to a full **3-month fund (${formatDollar(fundGoal)})** in a High-Yield Savings Account.`;
+        return `💵 You're already prepared for emergencies — that's a great foundation. Your first milestone will be growing that cushion to a full **${bufferMonths}-month fund (${formatDollar(fundGoal)})** in a High-Yield Savings Account.${riskNote}`;
     }
-    return `💳 No worries — we'll make building a **${formatDollar(fundGoal)} emergency fund** (3 months of estimated expenses) your **Year 1 priority** before any aggressive investing begins.`;
+    return `💳 No worries — we'll make building a **${formatDollar(fundGoal)} emergency fund** (${bufferMonths} months of estimated expenses) your **Year 1 priority** before any aggressive investing begins.${riskNote}`;
 }
 
 // ============================================================
@@ -259,6 +264,11 @@ export interface DerivedExpenses {
     hobbies: number;
     conveniences: number;
     healthInsurance: number;
+    partnerDebt: number;
+    childcare: number;
+    familySupport: number;
+    utilities: number;
+    commute: number;
     total: number;
 }
 
@@ -270,29 +280,57 @@ export function deriveMonthlyExpenses(p: Partial<UserProfile>): DerivedExpenses 
     const city = getEffectiveCityData(p);
     const col = city.colIndex / 100;
 
-    // Rent
+    // Rent — use explicit housingMonthly if provided, else estimate from city data
     let rent: number;
-    switch (p.housing) {
-        case 'roommates': rent = Math.round(city.medianRent2BR / 2); break;
-        case 'buy': rent = Math.round(city.medianRent1BR * 1.1); break; // mortgage ≈ slightly above rent
-        default: rent = city.medianRent1BR;
+    if ((p.housingMonthly ?? 0) > 0) {
+        rent = p.housingMonthly!;
+    } else {
+        switch (p.housing) {
+            case 'roommates': rent = Math.round(city.medianRent2BR / 2); break;
+            case 'buy': rent = Math.round(city.medianRent1BR * 1.1); break;
+            default: rent = city.medianRent1BR;
+        }
     }
 
     // Transport
     let transport: number;
-    switch (p.transport) {
-        case 'transit': transport = city.transitMonthly || Math.round(80 * col); break;
-        case 'own_car': transport = Math.round(200 * col); break; // gas + insurance on owned car
-        default: transport = Math.round(550 * col); break; // financed car: $400 payment + insurance + gas
+    const transportMode = p.transportMode;
+    if (transportMode) {
+        if (transportMode === 'transit') {
+            transport = city.transitMonthly || Math.round(80 * col);
+        } else {
+            const payment = p.carPaymentMonthly ?? (
+                transportMode === 'finance' ? Math.round(420 * col)
+                    : transportMode === 'lease' ? Math.round(380 * col)
+                        : transportMode === 'mixed' ? Math.round(250 * col)
+                            : 0
+            );
+            const insurance = p.carInsuranceMonthly ?? Math.round((transportMode === 'own_paid' ? 120 : 170) * col);
+            const fuel = p.fuelMonthly ?? Math.round((transportMode === 'company' ? 90 : 150) * col);
+            const maintenance = p.maintenanceMonthly ?? Math.round((transportMode === 'lease' ? 70 : 95) * col);
+            transport = payment + insurance + fuel + maintenance;
+        }
+    } else {
+        switch (p.transport) {
+            case 'transit': transport = city.transitMonthly || Math.round(80 * col); break;
+            case 'own_car': transport = Math.round(200 * col); break;
+            default: transport = Math.round(550 * col); break;
+        }
     }
 
     // Groceries / food
     const baseGrocery = Math.round(350 * col);
     let groceries: number;
-    switch (p.food) {
-        case 'strict_groceries': groceries = baseGrocery; break;
-        case 'delivery_heavy': groceries = Math.round(baseGrocery * 1.9); break; // delivery markup
-        default: groceries = Math.round(baseGrocery * 1.35); break;
+    if ((p.eatOutMealsPerWeek ?? 0) > 0) {
+        const meals = Math.max(0, p.eatOutMealsPerWeek ?? 0);
+        const monthlyTakeout = Math.round(meals * 4.33 * 18);
+        groceries = Math.round(baseGrocery * 0.9 + monthlyTakeout);
+    } else {
+        switch (p.food) {
+            case 'strict_groceries': groceries = baseGrocery; break;
+            case 'delivery_heavy': groceries = Math.round(baseGrocery * 1.9); break;
+            default: groceries = Math.round(baseGrocery * 1.35); break;
+        }
     }
 
     // Hobbies sinking fund
@@ -304,23 +342,56 @@ export function deriveMonthlyExpenses(p: Partial<UserProfile>): DerivedExpenses 
         default: hobbies = 100; break;
     }
 
-    // Conveniences / subscriptions
+    // Conveniences / subscriptions + annual irregular costs (amortized monthly)
     let conveniences: number;
-    switch (p.conveniences) {
-        case 'heavy_delivery': conveniences = 180; break; // avg food delivery + subs
-        case 'lean': conveniences = 25; break;
-        default: conveniences = 65; break;  // Netflix + Spotify + one or two others
+    if ((p.subscriptionMonthly ?? 0) > 0) {
+        conveniences = Math.max(0, p.subscriptionMonthly ?? 0);
+    } else {
+        switch (p.conveniences) {
+            case 'heavy_delivery': conveniences = 180; break;
+            case 'lean': conveniences = 25; break;
+            default: conveniences = 65; break;
+        }
     }
+
+    if ((p.annualIrregularCosts ?? 0) > 0) {
+        conveniences += Math.round((p.annualIrregularCosts ?? 0) / 12);
+    }
+
+    if (p.impulseSpendFrequency === 'monthly') conveniences += 40;
+    if (p.impulseSpendFrequency === 'weekly') conveniences += 120;
 
     // Health insurance
     let healthInsurance: number;
-    switch (p.healthInsurance) {
-        case 'parents': healthInsurance = 0; break;
-        case 'marketplace': healthInsurance = 350; break;
-        case 'none': healthInsurance = 0; break;
-        default: healthInsurance = 150; break; // employer plan
+    if ((p.healthInsurancePremium ?? 0) > 0) {
+        healthInsurance = p.healthInsurancePremium!;
+    } else {
+        switch (p.healthInsurance) {
+            case 'parents': healthInsurance = 0; break;
+            case 'marketplace': healthInsurance = 350; break;
+            case 'none': healthInsurance = 0; break;
+            default: healthInsurance = 150; break; // employer plan
+        }
     }
 
-    const total = rent + transport + groceries + hobbies + conveniences + healthInsurance;
-    return { rent, transport, groceries, hobbies, conveniences, healthInsurance, total };
+    // Partner debt only affects shared household budgets
+    const partnerDebt = p.hasPartner && p.financeMergeLevel && p.financeMergeLevel !== 'separate'
+        ? Math.max(0, p.partnerDebtMonthly ?? 0)
+        : 0;
+
+    // Childcare (Phase 2)
+    const childcare = Math.max(0, p.childcareMonthly ?? 0);
+
+    // Family support — elder care, parent support, etc. (Phase 2)
+    const familySupport = Math.max(0, p.familySupportMonthly ?? 0);
+
+    // Utilities + internet + parking (Phase 2)
+    const utilTotal = (p.utilitiesMonthly ?? 0) + (p.internetMonthly ?? 0) + (p.parkingMonthly ?? 0);
+    const utilities = utilTotal > 0 ? utilTotal : Math.round(180 * col);
+
+    // Commute cost (Phase 3 — only for non-transit, non-remote workers)
+    const commute = Math.max(0, p.commuteMonthly ?? 0);
+
+    const total = rent + transport + groceries + hobbies + conveniences + healthInsurance + partnerDebt + childcare + familySupport + utilities + commute;
+    return { rent, transport, groceries, hobbies, conveniences, healthInsurance, partnerDebt, childcare, familySupport, utilities, commute, total };
 }

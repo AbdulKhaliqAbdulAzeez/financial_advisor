@@ -1,0 +1,347 @@
+/* ============================================================
+   LoginPage — Resonant Stark auth styling
+   Scoped under .v2-auth to use V2 design tokens while
+   coexisting with legacy globals.css.
+   ============================================================ */
+
+/* ── Shell ── */
+.v2-auth {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 2rem 1rem;
+    background: var(--v2-surface-0, #0A0E14);
+    position: relative;
+    overflow: hidden;
+    font-family: var(--v2-font-display, 'Inter', system-ui, sans-serif);
+    color: var(--v2-text-primary, #F0F2F5);
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ── Ambient blobs ── */
+.v2-auth__blob {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(120px);
+    opacity: 0.07;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.v2-auth__blob--teal {
+    width: 500px;
+    height: 500px;
+    top: -100px;
+    left: 10%;
+    background: var(--v2-accent-teal, #00DDB3);
+}
+
+.v2-auth__blob--purple {
+    width: 400px;
+    height: 400px;
+    bottom: -80px;
+    right: 8%;
+    background: var(--v2-accent-purple, #8B7AFF);
+}
+
+/* ── Logo ── */
+.v2-auth__logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 2rem;
+    position: relative;
+    z-index: 1;
+}
+
+.v2-auth__logo-text {
+    font-family: var(--font-head, 'Space Grotesk', sans-serif);
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--v2-text-primary);
+}
+
+.v2-auth__logo-text span {
+    color: var(--v2-accent-teal, #00DDB3);
+}
+
+/* ── Card ── */
+.v2-auth__card {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 420px;
+    background: var(--v2-glass, rgba(17, 24, 32, 0.72));
+    backdrop-filter: blur(24px) saturate(1.6);
+    -webkit-backdrop-filter: blur(24px) saturate(1.6);
+    border: 1px solid var(--v2-glass-border, rgba(255, 255, 255, 0.08));
+    border-radius: var(--v2-radius-xl, 24px);
+    padding: 2rem;
+    box-shadow: var(--v2-shadow-card);
+}
+
+/* ── Headline ── */
+.v2-auth__headline {
+    font-family: var(--font-head, 'Space Grotesk', sans-serif);
+    font-size: 1.5rem;
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    color: var(--v2-text-primary, #F0F2F5);
+    margin-bottom: 1.25rem;
+    position: relative;
+    z-index: 1;
+    text-align: center;
+}
+
+/* ── Tabs ── */
+.v2-auth__tabs {
+    display: flex;
+    gap: 0;
+    margin-bottom: 1.5rem;
+    background: var(--v2-surface-1, #111820);
+    border-radius: var(--v2-radius-md, 12px);
+    padding: 4px;
+}
+
+.v2-auth__tab {
+    flex: 1;
+    padding: 10px 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--v2-text-muted, #505A6B);
+    background: transparent;
+    border: none;
+    border-radius: var(--v2-radius-sm, 8px);
+    cursor: pointer;
+    transition: all var(--v2-duration-normal, 200ms) var(--v2-ease-out);
+}
+
+.v2-auth__tab--active {
+    color: var(--v2-text-primary, #F0F2F5);
+    background: var(--v2-surface-2, #1A2230);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* ── OAuth Divider ── */
+.v2-auth__divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 1.25rem 0;
+    color: var(--v2-text-muted, #505A6B);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.v2-auth__divider::before,
+.v2-auth__divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--v2-surface-border, rgba(255, 255, 255, 0.06));
+}
+
+/* ── OAuth Buttons ── */
+.v2-auth__oauth-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.v2-auth__oauth-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    padding: 12px 16px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--v2-text-primary, #F0F2F5);
+    background: var(--v2-surface-1, #111820);
+    border: 1px solid var(--v2-surface-border, rgba(255, 255, 255, 0.06));
+    border-radius: var(--v2-radius-md, 12px);
+    cursor: pointer;
+    transition: all var(--v2-duration-normal, 200ms) var(--v2-ease-out);
+}
+
+.v2-auth__oauth-btn:hover {
+    background: var(--v2-surface-2, #1A2230);
+    border-color: rgba(255, 255, 255, 0.12);
+}
+
+.v2-auth__oauth-btn:focus-visible {
+    outline: 2px solid var(--v2-accent-teal, #00DDB3);
+    outline-offset: 2px;
+}
+
+.v2-auth__oauth-btn svg {
+    flex-shrink: 0;
+}
+
+/* ── Form Fields ── */
+.v2-auth__field {
+    margin-bottom: 1rem;
+}
+
+.v2-auth__label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--v2-text-secondary, #8A94A6);
+    margin-bottom: 6px;
+    letter-spacing: 0.02em;
+}
+
+.v2-auth__input-wrap {
+    position: relative;
+}
+
+.v2-auth__input {
+    width: 100%;
+    padding: 11px 14px;
+    font-size: 0.875rem;
+    color: var(--v2-text-primary, #F0F2F5);
+    background: var(--v2-surface-1, #111820);
+    border: 1px solid var(--v2-surface-border, rgba(255, 255, 255, 0.06));
+    border-radius: var(--v2-radius-sm, 8px);
+    outline: none;
+    transition: border-color var(--v2-duration-fast, 150ms);
+    font-family: inherit;
+}
+
+.v2-auth__input::placeholder {
+    color: var(--v2-text-muted, #505A6B);
+}
+
+.v2-auth__input:focus {
+    border-color: var(--v2-accent-teal, #00DDB3);
+    box-shadow: 0 0 0 3px rgba(0, 221, 179, 0.12);
+}
+
+.v2-auth__eye-btn {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: var(--v2-text-muted, #505A6B);
+    cursor: pointer;
+    padding: 4px;
+    font-size: 0.85rem;
+    line-height: 1;
+}
+
+/* ── Error alert ── */
+.v2-auth__error {
+    padding: 10px 14px;
+    margin-bottom: 1rem;
+    background: rgba(255, 107, 138, 0.08);
+    border: 1px solid rgba(255, 107, 138, 0.2);
+    border-radius: var(--v2-radius-sm, 8px);
+    color: var(--v2-accent-rose, #FF6B8A);
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+/* ── Submit button ── */
+.v2-auth__submit {
+    width: 100%;
+    padding: 13px 0;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--v2-surface-0, #0A0E14);
+    background: linear-gradient(135deg, var(--v2-accent-teal, #00DDB3), #00C9A1);
+    border: none;
+    border-radius: var(--v2-radius-md, 12px);
+    cursor: pointer;
+    transition: all var(--v2-duration-normal, 200ms) var(--v2-ease-out);
+    font-family: inherit;
+}
+
+.v2-auth__submit:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(0, 221, 179, 0.25);
+}
+
+.v2-auth__submit:active {
+    transform: translateY(0);
+}
+
+.v2-auth__submit:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+    filter: none;
+}
+
+/* ── Footer link ── */
+.v2-auth__footer {
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--v2-text-muted, #505A6B);
+    margin-top: 1rem;
+}
+
+.v2-auth__footer-link {
+    background: none;
+    border: none;
+    color: var(--v2-accent-teal, #00DDB3);
+    cursor: pointer;
+    font-size: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    font-family: inherit;
+}
+
+.v2-auth__footer-link:hover {
+    text-decoration: underline;
+}
+
+/* ── Trust bar ── */
+.v2-auth__trust {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 2rem;
+    font-size: 0.7rem;
+    color: var(--v2-text-muted, #505A6B);
+    position: relative;
+    z-index: 1;
+}
+
+.v2-auth__trust-dot {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--v2-text-muted, #505A6B);
+}
+
+/* ── Mobile ── */
+@media (max-width: 480px) {
+    .v2-auth__card {
+        padding: 1.5rem;
+        border-radius: var(--v2-radius-lg, 16px);
+    }
+
+    .v2-auth__headline {
+        font-size: 1.25rem;
+    }
+}
+
+/* ── Reduced motion ── */
+@media (prefers-reduced-motion: reduce) {
+    .v2-auth__blob { animation: none !important; }
+    .v2-auth__card,
+    .v2-auth__logo,
+    .v2-auth__headline,
+    .v2-auth__trust { transition: none !important; }
+}

@@ -1,0 +1,84 @@
+/* ============================================================
+   KPICard — metric tile styles
+   ============================================================ */
+
+.v2-kpi-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--v2-space-3);
+    overflow: hidden;
+}
+
+/* ── Accent bar (top edge) ── */
+.v2-kpi-card__accent {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    border-radius: var(--v2-radius-md) var(--v2-radius-md) 0 0;
+    opacity: 0.7;
+}
+
+/* ── Header row ── */
+.v2-kpi-card__header {
+    display: flex;
+    align-items: center;
+    gap: var(--v2-space-2);
+}
+
+.v2-kpi-card__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    color: var(--v2-text-muted);
+    flex-shrink: 0;
+}
+
+.v2-kpi-card__title {
+    font-size: var(--v2-text-xs);
+    font-weight: 500;
+    color: var(--v2-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+/* ── Body: value + delta ── */
+.v2-kpi-card__body {
+    display: flex;
+    align-items: baseline;
+    gap: var(--v2-space-3);
+}
+
+.v2-kpi-card__value {
+    font-size: var(--v2-text-2xl);
+    font-weight: 700;
+    color: var(--v2-text-primary);
+    letter-spacing: -0.02em;
+    line-height: var(--v2-lh-2xl);
+}
+
+/* ── Delta / trend ── */
+.v2-kpi-card__delta {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--v2-space-1);
+    font-size: var(--v2-text-xs);
+    line-height: var(--v2-lh-xs);
+    font-weight: 500;
+}
+
+.v2-kpi-card__delta--up {
+    color: var(--v2-accent-teal);
+}
+
+.v2-kpi-card__delta--down {
+    color: var(--v2-accent-rose);
+}
+
+.v2-kpi-card__delta--neutral {
+    color: var(--v2-text-muted);
+}

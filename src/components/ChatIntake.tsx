@@ -1,7 +1,9 @@
 // ============================================================
-//  ChatIntake.tsx — Wealthwise AI V5 Glassmorphism Chat
+//  ChatIntake.tsx — Resonant Stark intake experience
 //  Split-panel layout: chat (left) + live preview (right)
+//  Matches the V2 dashboard aesthetic. Zero emojis.
 // ============================================================
+'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { STEPS, STEP_ORDER } from '../lib/steps';
@@ -14,11 +16,46 @@ import { generateAIResponse } from '../lib/geminiService';
 import { MessageBubble } from './chat/MessageBubble';
 import { TypingIndicator } from './chat/TypingIndicator';
 import { LivePreviewPanel } from './LivePreviewPanel';
+import { useRouter } from 'next/navigation';
+import { useProfile } from '../contexts/ProfileContext';
+import { useAuth } from '../contexts/AuthContext';
+import './ChatIntake.css';
+
+/* ── Inline SVG icons ── */
+function LogoMark({ size = 28 }: { size?: number }) {
+    return (
+        <svg width={size} height={size} viewBox="0 0 28 28" fill="none">
+            <rect width="28" height="28" rx="7" fill="#00DDB3" fillOpacity="0.12" />
+            <path d="M8 18L11 12L15 15L20 8" stroke="#00DDB3" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="20" cy="8" r="2" fill="#00DDB3" />
+        </svg>
+    );
+}
+
+function SendIcon() {
+    return (
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M2 9l14-7-7 14V9L2 9z" />
+        </svg>
+    );
+}
+
+function BotIcon({ size = 16 }: { size?: number }) {
+    return (
+        <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="#00DDB3" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="2" y="5" width="12" height="8" rx="2" />
+            <circle cx="5.5" cy="9" r="1" fill="#00DDB3" />
+            <circle cx="10.5" cy="9" r="1" fill="#00DDB3" />
+            <path d="M8 2v3" />
+            <path d="M6 2h4" />
+        </svg>
+    );
+}
 
 // Total steps — derived from STEP_ORDER so it never goes stale when steps are added/removed
 const TOTAL_STEPS = STEP_ORDER.length;
 
-// Map step IDs to progress indices
+// Map step IDs to progress indices (35 real questions after trimming)
 const STEP_PROGRESS: Partial<Record<StepId, number>> = {
     // Personal Info
     age_retirement: 1,
@@ -26,40 +63,40 @@ const STEP_PROGRESS: Partial<Record<StepId, number>> = {
     location_move_intent: 3,
     location_destination: 4,
     relationship_status: 5,
-    family_planning: 6,
+    relationship_partner_income: 6,
+    family_planning: 7,
+    family_dependents_count: 8,
+    family_support: 9,
     // Career & Income
-    career_college: 7,
-    career_grad_school: 8,
-    career_field: 9,
-    career_salary_confirm: 10,
-    career_salary_custom: 11,
-    salary_growth: 12,
-    career_trajectory: 13,
-    career_company_type: 14,
-    career_remote: 15,
+    career_field: 10,
+    career_salary_confirm: 11,
+    career_salary_custom: 12,
+    salary_growth: 13,
+    career_layoff_risk: 14,
+    career_unemployment_buffer: 15,
     side_income: 16,
     employer_401k: 17,
-    employer_benefits: 18,
-    health_insurance: 19,
+    health_insurance: 18,
     // Lifestyle & Expenses
-    lifestyle_housing: 20,
-    homeownership_goals: 21,
-    lifestyle_transport: 22,
-    lifestyle_food: 23,
-    hobbies: 24,
-    conveniences: 25,
-    spending_awareness: 26,
+    lifestyle_housing: 19,
+    housing_monthly_amount: 20,
+    lifestyle_transport: 21,
+    transport_vehicle_payment: 22,
+    transport_running_costs: 23,
+    lifestyle_food: 24,
+    hobbies: 25,
+    spending_subscription_amount: 26,
+    spending_irregular_costs: 27,
     // Debt & Savings
-    lifestyle_debt: 27,
-    debt_breakdown: 28,
-    debt_payments: 29,
-    investments_savings: 30,
-    existing_accounts: 31,
-    investments_risk: 32,
+    lifestyle_debt: 28,
+    debt_breakdown: 29,
+    debt_account_details: 30,
+    investments_savings: 31,
+    existing_accounts: 32,
+    investments_risk: 33,
     // Goals & Wrap-up
-    short_term_goals: 33,
-    financial_literacy: 34,
-    safety_net: 34,
+    short_term_goals: 34,
+    safety_net: 35,
 };
 
 function uid() {
@@ -73,6 +110,14 @@ function buildSummary(profile: Partial<UserProfile>) {
     const riskLabel = { conservative: 'Conservative 😨', moderate: 'Moderate 😐', aggressive: 'Aggressive 🤑' }[profile.riskProfile ?? 'moderate'];
     const emergencyLabel = { cash: 'Has a cash cushion 💵', card: 'Would use credit card 💳', family: 'Would ask family 👨‍👩‍👦' }[profile.emergencyReady ?? 'card'];
     const partnerLabel = profile.hasPartner ? 'With partner 👫' : 'Solo 🧍';
+    const relationshipLabel = {
+        single: 'Single',
+        dating_separate: 'Dating (separate finances)',
+        engaged: 'Engaged',
+        married: 'Married',
+        domestic_partner: 'Domestic partner',
+        coparent: 'Co-parenting',
+    }[profile.relationshipStatus ?? 'single'];
     const kidsLabel = { none: 'No kids planned', '5plus': 'Maybe in 5+ years', '2to3': 'Within 2–3 years', already: 'Already has kids' }[profile.kidsTimeline ?? 'none'];
     const insuranceLabel = { employer: 'Employer plan 🏥', parents: "Parents' plan 👨‍👩‍👦", marketplace: 'Marketplace 🛒', none: 'Uninsured 😬' }[profile.healthInsurance ?? 'employer'];
     const growthLabel = { fast: 'Fast growth 🚀', steady: 'Steady raises 📈', flat: 'Mostly flat 📊' }[profile.salaryGrowthRate ?? 'steady'];
@@ -82,6 +127,8 @@ function buildSummary(profile: Partial<UserProfile>) {
         { label: 'Age / Retirement', value: `${profile.age} → ${profile.retirementAge}` },
         { label: 'Future Location', value: loc },
         { label: 'Relationship', value: partnerLabel },
+        { label: 'Household Status', value: relationshipLabel },
+        { label: 'Finance Merge', value: (profile.financeMergeLevel ?? 'separate').replace('_', ' ') },
         { label: 'Kids', value: kidsLabel },
         { label: 'Career', value: profile.career || '—' },
         { label: 'Estimated Salary', value: formatDollar(profile.salary ?? 0) + '/yr' },
@@ -108,27 +155,30 @@ interface IntakeDraft {
     profile: Partial<UserProfile>;
 }
 function loadDraft(userId: string | undefined): IntakeDraft | null {
+    if (typeof window === 'undefined') return null;
     try {
         const raw = localStorage.getItem(draftStorageKey(userId));
         return raw ? (JSON.parse(raw) as IntakeDraft) : null;
     } catch { return null; }
 }
 function saveDraft(userId: string | undefined, step: StepId, profile: Partial<UserProfile>) {
+    if (typeof window === 'undefined') return;
     try {
         localStorage.setItem(draftStorageKey(userId), JSON.stringify({ step, profile }));
     } catch { /* silently fail */ }
 }
 function clearDraft(userId: string | undefined) {
+    if (typeof window === 'undefined') return;
     try { localStorage.removeItem(draftStorageKey(userId)); } catch { /* noop */ }
 }
 
-interface ChatIntakeProps {
-    onComplete?: (p: UserProfile) => void;
-    onLogout?: () => void;
-    userId?: string;
-}
+// Props removed — ChatIntake now consumes ProfileContext + AuthContext directly
 
-export function ChatIntake({ onComplete, onLogout, userId }: ChatIntakeProps = {}) {
+export function ChatIntake() {
+    const { setProfile: completeProfile } = useProfile();
+    const { user, logout } = useAuth();
+    const router = useRouter();
+    const userId = user?.id ?? 'guest';
     const draft = loadDraft(userId);
     const isResumingRef = useRef(!!draft);
 
@@ -141,11 +191,14 @@ export function ChatIntake({ onComplete, onLogout, userId }: ChatIntakeProps = {
     const [done, setDone] = useState(false);
     const [showPreview, setShowPreview] = useState(false); // mobile toggle
     const chatRef = useRef<HTMLDivElement>(null);
+    const bottomRef = useRef<HTMLDivElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
 
     const scrollToBottom = useCallback(() => {
-        const el = chatRef.current;
-        if (el) el.scrollTop = el.scrollHeight;
+        // Wait one frame so the DOM has rendered the new message
+        requestAnimationFrame(() => {
+            bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        });
     }, []);
 
     useEffect(() => {
@@ -203,8 +256,11 @@ export function ChatIntake({ onComplete, onLogout, userId }: ChatIntakeProps = {
         setDisabled(true);
         setInputVal('');
 
+        const userMessage: ChatMessage = { id: uid(), role: 'user', text: trimmed };
+        const historyForAI = [...messages, userMessage];
+
         // Push user message
-        setMessages(prev => [...prev, { id: uid(), role: 'user', text: trimmed }]);
+        setMessages(historyForAI);
 
         // Parse + advance
         const step = STEPS[currentStep];
@@ -223,10 +279,11 @@ export function ChatIntake({ onComplete, onLogout, userId }: ChatIntakeProps = {
                 setDone(true);
                 clearDraft(userId);
                 pushAI(`✨ **Your financial profile is ready!**\n\nHere's a summary of what I learned about you. Your personalised projection is being built — scroll down to explore your future net worth, savings trajectory, and recommended action plan.`);
-                // Call onComplete after a short delay to let user read the message
-                if (onComplete) {
-                    setTimeout(() => onComplete(newProfile as UserProfile), 2500);
-                }
+                // Navigate to dashboard after a short delay
+                setTimeout(() => {
+                    completeProfile(newProfile as UserProfile);
+                    router.push('/dashboard');
+                }, 2500);
             }, 1000);
             return;
         }
@@ -246,13 +303,19 @@ export function ChatIntake({ onComplete, onLogout, userId }: ChatIntakeProps = {
 
                 // Enhance with Gemini
                 const aiResponse = await generateAIResponse(
-                    nextId, trimmed, salaryMsg, newProfile, messages,
+                    nextId, trimmed, salaryMsg, newProfile, historyForAI,
                 );
 
                 setIsTyping(false);
                 setDisabled(false);
                 pushAI(aiResponse.message, nextStep.quickReplies?.(newProfile));
                 setTimeout(() => textareaRef.current?.focus(), 50);
+            }).catch(() => {
+                setIsTyping(false);
+                setDisabled(false);
+                pushAI('⚠️ Something went wrong fetching your data. Let\'s continue — you can always update later.');
+                const fallbackStep = STEPS[nextId];
+                pushAI(fallbackStep.message(newProfile), fallbackStep.quickReplies?.(newProfile));
             });
             return;
         }
@@ -262,15 +325,17 @@ export function ChatIntake({ onComplete, onLogout, userId }: ChatIntakeProps = {
         const templateMsg = nextStep.message(newProfile);
         setIsTyping(true);
 
-        generateAIResponse(nextId, trimmed, templateMsg, newProfile, messages).then(aiResponse => {
+        generateAIResponse(nextId, trimmed, templateMsg, newProfile, historyForAI).then(aiResponse => {
             setIsTyping(false);
             setDisabled(false);
             pushAI(aiResponse.message, nextStep.quickReplies?.(newProfile));
             setTimeout(() => textareaRef.current?.focus(), 50);
+        }).catch(() => {
+            setIsTyping(false);
+            setDisabled(false);
+            pushAI(templateMsg, nextStep.quickReplies?.(newProfile));
         });
-        // realLookup not needed in deps — it's only read in the special branch above after being set
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [currentStep, disabled, profile, pushAI]);
+    }, [completeProfile, currentStep, disabled, messages, profile, pushAI, router, userId]);
 
     const progress = done ? 100 : Math.round(((STEP_PROGRESS[currentStep] ?? 0) / TOTAL_STEPS) * 100);
 
@@ -278,9 +343,9 @@ export function ChatIntake({ onComplete, onLogout, userId }: ChatIntakeProps = {
     const stepNum = STEP_PROGRESS[currentStep] ?? 0;
     const phaseInfo = done
         ? { phase: 4, label: 'Complete ✓', total: 4 }
-        : stepNum <= 6  ? { phase: 1, label: 'The Basics', total: 4 }
-        : stepNum <= 19 ? { phase: 2, label: 'Career & Income', total: 4 }
-        : stepNum <= 26 ? { phase: 3, label: 'Lifestyle', total: 4 }
+        : stepNum <= 9  ? { phase: 1, label: 'The Basics', total: 4 }
+        : stepNum <= 18 ? { phase: 2, label: 'Career & Income', total: 4 }
+        : stepNum <= 27 ? { phase: 3, label: 'Lifestyle', total: 4 }
         :                  { phase: 4, label: 'Your Finances', total: 4 };
 
     const isLastStep = currentStep === 'done' || done;
@@ -291,67 +356,64 @@ export function ChatIntake({ onComplete, onLogout, userId }: ChatIntakeProps = {
         !(STEPS[currentStep]?.placeholder);
 
     return (
-        <>
-            {/* Blobs */}
-            <div className="app-bg">
-                <div className="blob blob-teal" />
-                <div className="blob blob-purple" />
-                <div className="blob blob-mid" />
+        <div className="intake-shell">
+            {/* ── Ambient mesh ── */}
+            <div className="intake-shell__ambient" aria-hidden="true">
+                <div className="intake-shell__blob intake-shell__blob--teal" />
+                <div className="intake-shell__blob intake-shell__blob--purple" />
             </div>
 
-            <div className="app-shell">
-                {/* Top bar */}
-                <header className="topbar">
-                    <div className="topbar-brand">
-                        <div className="topbar-logo">
-                            <img src="/logo.png" alt="Wealthwise AI" />
-                        </div>
-                        <span className="topbar-name">Wealth<span>wise</span> AI</span>
+            {/* ── Top bar ── */}
+            <header className="intake-topbar">
+                <div className="intake-topbar__brand">
+                    <div className="intake-topbar__logo">
+                        <LogoMark size={28} />
                     </div>
-                    <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                        <button
-                            className="topbar-badge preview-toggle-btn"
-                            onClick={() => setShowPreview(v => !v)}
-                        >
-                            {showPreview ? '💬 Chat' : '📊 Preview'}
-                        </button>
-                        <div className="topbar-badge">V5 Beta</div>
-                        {onLogout && (
-                            <button
-                                className="topbar-badge dash-back-btn"
-                                onClick={onLogout}
-                                style={{ opacity: 0.75 }}
-                                title="Sign out"
-                            >
-                                🚪 Sign Out
-                            </button>
-                        )}
-                    </div>
-                </header>
+                    <span className="intake-topbar__name">Wealth<span>wise</span> AI</span>
+                </div>
+                <div className="intake-topbar__actions">
+                    <button
+                        className="intake-topbar__btn intake-topbar__preview-toggle"
+                        onClick={() => setShowPreview(v => !v)}
+                    >
+                        {showPreview ? 'Chat' : 'Preview'}
+                    </button>
+                    <span className="intake-topbar__badge">V2</span>
+                    <button
+                        className="intake-topbar__btn"
+                        onClick={logout}
+                        title="Sign out"
+                    >
+                        Sign Out
+                    </button>
+                </div>
+            </header>
 
-                {/* ── Split layout: Chat + Live Preview ── */}
-                <div className="intake-split-layout">
-                    {/* Left: Chat window */}
-                    <div className={`chat-window intake-chat-col${showPreview ? ' mobile-hidden' : ''}`}>
+            {/* ── Split layout ── */}
+            <div className="intake-layout">
+                {/* Left: Chat */}
+                <div className={`intake-layout__chat${showPreview ? ' intake-layout__chat--hidden' : ''}`}>
+                    <div className="intake-chat">
                         {/* Header */}
-                        <div className="chat-header">
-                            <div className="chat-avatar">🤖</div>
-                            <div className="chat-header-info">
-                                <h3>Wealthwise AI</h3>
-                                <span>{done ? 'Profile complete!' : 'Online — Building your financial roadmap'}</span>
+                        <div className="intake-chat__header">
+                            <div className="intake-chat__avatar">
+                                <BotIcon size={18} />
                             </div>
-                            <div className="chat-header-progress">
-                                <span className="progress-label">Phase {phaseInfo.phase} of 4 · {phaseInfo.label}</span>
-                                <div className="progress-bar-track">
-                                    <div className="progress-bar-fill" style={{ width: `${progress}%` }} />
+                            <div className="intake-chat__header-info">
+                                <h3>Wealthwise AI</h3>
+                                <span>{done ? 'Profile complete' : 'Online — Building your financial roadmap'}</span>
+                            </div>
+                            <div className="intake-chat__progress">
+                                <span className="intake-chat__progress-label">Phase {phaseInfo.phase} of 4 · {phaseInfo.label}</span>
+                                <div className="intake-chat__progress-track">
+                                    <div className="intake-chat__progress-fill" style={{ width: `${progress}%` }} />
                                 </div>
                             </div>
                         </div>
 
                         {/* Messages */}
-                        <div className="chat-messages" ref={chatRef}>
+                        <div className="intake-chat__messages" ref={chatRef}>
                             {messages.map((msg, i) => {
-                                // Only show quick-reply chips on the very last AI message while intake is active
                                 const showChips = msg.role === 'ai' && !done && i === messages.length - 1;
                                 return (
                                     <div key={msg.id}>
@@ -360,14 +422,13 @@ export function ChatIntake({ onComplete, onLogout, userId }: ChatIntakeProps = {
                                             onQuickReply={handleSend}
                                             chipsDisabled={disabled}
                                         />
-                                        {/* Summary card after final done message */}
                                         {msg.role === 'ai' && done && i === messages.length - 1 && (
-                                            <div className="summary-card">
-                                                <h4>📋 Your Profile Summary</h4>
+                                            <div className="intake-summary">
+                                                <div className="intake-summary__title">Profile Summary</div>
                                                 {buildSummary(profile).map(row => (
-                                                    <div key={row.label} className="summary-row">
-                                                        <span className="summary-label">{row.label}</span>
-                                                        <span className="summary-value">{row.value}</span>
+                                                    <div key={row.label} className="intake-summary__row">
+                                                        <span className="intake-summary__label">{row.label}</span>
+                                                        <span className="intake-summary__value">{row.value}</span>
                                                     </div>
                                                 ))}
                                             </div>
@@ -377,21 +438,21 @@ export function ChatIntake({ onComplete, onLogout, userId }: ChatIntakeProps = {
                             })}
 
                             {isTyping && <TypingIndicator />}
+                            <div ref={bottomRef} aria-hidden="true" style={{ height: 1, flexShrink: 0 }} />
                         </div>
 
                         {/* Input */}
                         {!isLastStep && !isChoicesOnly && (
-                            <div className="chat-input-area">
+                            <div className="intake-chat__input">
                                 <textarea
                                     ref={textareaRef}
-                                    className="chat-textarea"
+                                    className="intake-chat__textarea"
                                     rows={1}
                                     value={inputVal}
                                     aria-label="Chat response input"
                                     placeholder={STEPS[currentStep]?.placeholder ?? 'Type your answer…'}
                                     onChange={e => {
                                         setInputVal(e.target.value);
-                                        // auto-resize
                                         e.target.style.height = 'auto';
                                         e.target.style.height = `${Math.min(e.target.scrollHeight, 120)}px`;
                                     }}
@@ -403,21 +464,21 @@ export function ChatIntake({ onComplete, onLogout, userId }: ChatIntakeProps = {
                                     }}
                                 />
                                 <button
-                                    className="send-btn"
+                                    className="intake-chat__send"
                                     type="button"
                                     aria-label="Send message"
                                     disabled={!inputVal.trim() || disabled}
                                     onClick={() => handleSend(inputVal)}
                                 >
-                                    ➤
+                                    <SendIcon />
                                 </button>
                             </div>
                         )}
-                        {/* Go Back / Start Over link */}
+
                         {!isLastStep && (
-                            <div className="chat-go-back-row">
+                            <div className="intake-chat__restart-row">
                                 <button
-                                    className="chat-go-back-btn"
+                                    className="intake-chat__restart-btn"
                                     type="button"
                                     onClick={() => {
                                         clearDraft(userId);
@@ -427,7 +488,6 @@ export function ChatIntake({ onComplete, onLogout, userId }: ChatIntakeProps = {
                                         setInputVal('');
                                         setDisabled(false);
                                         setDone(false);
-                                        // Re-trigger intro message
                                         const step = STEPS['intro'];
                                         setIsTyping(true);
                                         setTimeout(() => {
@@ -436,18 +496,18 @@ export function ChatIntake({ onComplete, onLogout, userId }: ChatIntakeProps = {
                                         }, 600);
                                     }}
                                 >
-                                    ↩ Start Over
+                                    Start Over
                                 </button>
                             </div>
                         )}
                     </div>
+                </div>
 
-                    {/* Right: Live Preview Panel */}
-                    <div className={`intake-preview-col${showPreview ? ' mobile-visible' : ''}`}>
-                        <LivePreviewPanel profile={profile} currentStep={currentStep} />
-                    </div>
+                {/* Right: Live Preview */}
+                <div className={`intake-layout__preview${showPreview ? ' intake-layout__preview--visible' : ''}`}>
+                    <LivePreviewPanel profile={profile} currentStep={currentStep} />
                 </div>
             </div>
-        </>
+        </div>
     );
 }

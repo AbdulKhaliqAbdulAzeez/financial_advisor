@@ -1,7 +1,9 @@
 // ============================================================
-//  MessageBubble.tsx — Pure chat bubble component
+//  MessageBubble.tsx — Resonant Stark chat bubble
 //  Renders a single AI or user message with markdown support.
+//  Zero emojis. SVG icons only.
 // ============================================================
+'use client';
 
 import { useMemo, useState } from 'react';
 import type { ChatMessage } from '../../lib/types';
@@ -12,6 +14,27 @@ interface Props {
     onQuickReply: (text: string) => void;
     chipsDisabled: boolean;
     onEdit?: (id: string, newText: string) => void;
+}
+
+function BotIcon({ size = 14 }: { size?: number }) {
+    return (
+        <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="#00DDB3" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="2" y="5" width="12" height="8" rx="2" />
+            <circle cx="5.5" cy="9" r="1" fill="#00DDB3" />
+            <circle cx="10.5" cy="9" r="1" fill="#00DDB3" />
+            <path d="M8 2v3" />
+            <path d="M6 2h4" />
+        </svg>
+    );
+}
+
+function UserIcon({ size = 14 }: { size?: number }) {
+    return (
+        <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="#8B7AFF" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="8" cy="5" r="3" />
+            <path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6" />
+        </svg>
+    );
 }
 
 /** Minimal markdown → HTML: bold, italic, bullet lists, line breaks */
@@ -41,13 +64,15 @@ export function MessageBubble({ message, onQuickReply, chipsDisabled, onEdit }: 
     };
 
     return (
-        <div className={`msg ${isAI ? 'msg-ai' : 'msg-user'}`}>
-            <div className="msg-icon">{isAI ? '🤖' : '👤'}</div>
-            <div className="msg-content">
+        <div className={`intake-msg ${isAI ? 'intake-msg--ai' : 'intake-msg--user'}`}>
+            <div className="intake-msg__icon">
+                {isAI ? <BotIcon size={16} /> : <UserIcon size={16} />}
+            </div>
+            <div className="intake-msg__content">
                 {!isAI && editing ? (
-                    <div className="msg-edit-wrap">
+                    <div className="intake-msg__edit-wrap">
                         <textarea
-                            className="msg-edit-textarea"
+                            className="intake-msg__edit-textarea"
                             value={editText}
                             onChange={e => setEditText(e.target.value)}
                             onKeyDown={e => {
@@ -57,14 +82,14 @@ export function MessageBubble({ message, onQuickReply, chipsDisabled, onEdit }: 
                             autoFocus
                             rows={2}
                         />
-                        <div className="msg-edit-actions">
-                            <button className="msg-edit-save" onClick={handleSaveEdit}>✓ Resend</button>
-                            <button className="msg-edit-cancel" onClick={() => { setEditing(false); setEditText(message.text); }}>✕ Cancel</button>
+                        <div className="intake-msg__edit-actions">
+                            <button className="intake-msg__edit-save" onClick={handleSaveEdit}>Resend</button>
+                            <button className="intake-msg__edit-cancel" onClick={() => { setEditing(false); setEditText(message.text); }}>Cancel</button>
                         </div>
                     </div>
                 ) : (
-                    <div className="msg-bubble-wrap">
-                        <div className="msg-bubble">
+                    <div className="intake-msg__bubble-wrap">
+                        <div className="intake-msg__bubble">
                             {isAI ? (
                                 <span dangerouslySetInnerHTML={{ __html: htmlContent! }} />
                             ) : (
@@ -73,10 +98,12 @@ export function MessageBubble({ message, onQuickReply, chipsDisabled, onEdit }: 
                         </div>
                         {!isAI && onEdit && (
                             <button
-                                className="msg-edit-btn"
+                                className="intake-msg__edit-btn"
                                 title="Edit this message"
                                 onClick={() => { setEditing(true); setEditText(message.text); }}
-                            >✏️</button>
+                            >
+                                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M7 2l3 3-7 7H0V9l7-7z" /></svg>
+                            </button>
                         )}
                     </div>
                 )}

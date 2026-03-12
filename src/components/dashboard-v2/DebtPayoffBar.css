@@ -1,0 +1,57 @@
+/* ============================================================
+   DebtPayoffBar — stacked bar chart card styles
+   ============================================================ */
+
+.v2-debt-bar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--v2-space-4);
+}
+
+.v2-debt-bar__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--v2-space-3);
+    flex-wrap: wrap;
+}
+
+.v2-debt-bar__title {
+    font-size: var(--v2-text-xs);
+    font-weight: 500;
+    color: var(--v2-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.v2-debt-bar__chart {
+    width: 100%;
+    min-height: 180px;
+}
+
+/* Override Recharts default backgrounds */
+.v2-debt-bar .recharts-wrapper {
+    background: transparent !important;
+}
+
+/* ── Custom legend ── */
+.v2-debt-legend {
+    display: flex;
+    align-items: center;
+    gap: var(--v2-space-4);
+}
+
+.v2-debt-legend__item {
+    display: flex;
+    align-items: center;
+    gap: var(--v2-space-2);
+    font-size: var(--v2-text-xs);
+    color: var(--v2-text-secondary);
+}
+
+.v2-debt-legend__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}

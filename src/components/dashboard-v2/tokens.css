@@ -1,0 +1,140 @@
+/* ============================================================
+   Dashboard V2 — "Resonant Stark" Design Token System
+   Premium dark-mode tokens: surfaces, accents, typography,
+   spacing, radii, shadows. Scoped under .dash-v2 to avoid
+   collisions with the existing global stylesheet.
+   ============================================================ */
+
+.dash-v2 {
+    /* ── Surfaces ── */
+    --v2-surface-0:       #0A0E14;
+    --v2-surface-1:       #111820;
+    --v2-surface-2:       #1A2230;
+    --v2-surface-border:  rgba(255, 255, 255, 0.06);
+    --v2-glass:           rgba(17, 24, 32, 0.72);
+    --v2-glass-border:    rgba(255, 255, 255, 0.08);
+
+    /* ── Accents ── */
+    --v2-accent-teal:     #00DDB3;
+    --v2-accent-purple:   #8B7AFF;
+    --v2-accent-rose:     #FF6B8A;
+    --v2-accent-amber:    #FFBE5C;
+    --v2-accent-blue:     #5B9BFF;
+
+    /* ── Text ── */
+    --v2-text-primary:    #F0F2F5;
+    /* #A8B4C4 → ~9:1 against dark glass bg, clearly readable */
+    --v2-text-secondary:  #A8B4C4;
+    /* #8A94A6 → ~6:1 — passes WCAG AA for metadata / timestamps */
+    --v2-text-muted:      #8A94A6;
+
+    /* ── Typography ── */
+    --v2-font-display:    var(--font-body, 'Inter'), system-ui, sans-serif;
+    --v2-font-mono:       'JetBrains Mono', 'Fira Code', monospace;
+
+    --v2-text-4xl:        2.25rem;
+    --v2-lh-4xl:          1.1;
+    --v2-text-3xl:        1.875rem;
+    --v2-lh-3xl:          1.15;
+    --v2-text-2xl:        1.5rem;
+    --v2-lh-2xl:          1.2;
+    --v2-text-xl:         1.25rem;
+    --v2-lh-xl:           1.3;
+    --v2-text-base:       0.9375rem;
+    --v2-lh-base:         1.6;
+    --v2-text-sm:         0.8125rem;
+    --v2-lh-sm:           1.5;
+    /* 0.75rem = 12px — minimum readable size for dense data labels */
+    --v2-text-xs:         0.75rem;
+    --v2-lh-xs:           1.5;
+
+    /* ── Spacing ── */
+    --v2-space-1:   4px;
+    --v2-space-2:   8px;
+    --v2-space-3:   12px;
+    --v2-space-4:   16px;
+    --v2-space-5:   20px;
+    --v2-space-6:   24px;
+    --v2-space-8:   32px;
+    --v2-space-10:  40px;
+    --v2-space-12:  48px;
+    --v2-space-16:  64px;
+
+    /* ── Radii ── */
+    --v2-radius-sm:  8px;
+    --v2-radius-md:  12px;
+    --v2-radius-lg:  16px;
+    --v2-radius-xl:  24px;
+
+    /* ── Shadows ── */
+    --v2-shadow-card:     0 1px 2px rgba(0, 0, 0, 0.3),
+                          0 4px 16px rgba(0, 0, 0, 0.2);
+    --v2-shadow-elevated: 0 4px 8px rgba(0, 0, 0, 0.4),
+                          0 12px 40px rgba(0, 0, 0, 0.3);
+    --v2-shadow-glow:     0 0 20px rgba(0, 221, 179, 0.15);
+
+    /* ── Layout constants ── */
+    --v2-sidebar-collapsed: 72px;
+    --v2-sidebar-expanded:  240px;
+    --v2-header-height:     56px;
+    --v2-grid-gap:          24px;
+    --v2-max-width:         1440px;
+
+    /* ── Focus ring (WCAG 2.4.11 – 2px offset + 2px teal ring) ── */
+    --v2-focus-ring: 0 0 0 2px var(--v2-surface-0), 0 0 0 4px var(--v2-accent-teal);
+
+    /* ── Transitions ── */
+    --v2-ease-out:    cubic-bezier(0.16, 1, 0.3, 1);
+    --v2-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --v2-duration-fast:   150ms;
+    --v2-duration-normal: 200ms;
+    --v2-duration-slow:   400ms;
+}
+
+/* ── Base reset scoped to V2 shell ── */
+.dash-v2 {
+    font-family: var(--v2-font-display);
+    font-size: var(--v2-text-base);
+    line-height: var(--v2-lh-base);
+    color: var(--v2-text-primary);
+    background: var(--v2-surface-0);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+.dash-v2 *,
+.dash-v2 *::before,
+.dash-v2 *::after {
+    box-sizing: border-box;
+}
+
+/* ── Global focus-visible: suppress browser default, use token ring ── */
+.dash-v2 :focus-visible {
+    outline: none;
+    box-shadow: var(--v2-focus-ring);
+}
+
+/* ── Chart descriptions — explanatory captions below chart titles ── */
+.v2-chart-description {
+    font-size: 0.71rem;
+    line-height: 1.45;
+    color: var(--v2-text-muted);
+    margin: 0.2rem 0 0.65rem;
+    max-width: 64ch;
+}
+.v2-chart-description--centered {
+    text-align: center;
+    max-width: 36ch;
+    margin-inline: auto;
+}
+
+/* ── Reduced-motion global override ── */
+@media (prefers-reduced-motion: reduce) {
+    .dash-v2 *,
+    .dash-v2 *::before,
+    .dash-v2 *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

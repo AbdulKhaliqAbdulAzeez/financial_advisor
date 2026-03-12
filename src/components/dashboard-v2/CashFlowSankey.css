@@ -1,0 +1,90 @@
+/* ============================================================
+   CashFlowSankey — 4-column budget-integrated Sankey
+   ============================================================ */
+
+.v2-sankey {
+    display: flex;
+    flex-direction: column;
+    gap: var(--v2-space-4);
+}
+
+/* Title */
+.v2-sankey__title {
+    display: block;
+    font-size: var(--v2-text-sm);
+    font-weight: 600;
+    color: var(--v2-text-primary);
+    letter-spacing: 0.02em;
+}
+
+/* SVG wrapper — let it fill the card and maintain aspect ratio */
+.v2-sankey__wrap {
+    width: 100%;
+    overflow: hidden;
+}
+
+.v2-sankey__svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    overflow: visible;
+}
+
+/* ── Main node labels ── */
+.v2-sankey__node-label {
+    font-size: 13px;
+    font-family: var(--v2-font-display, 'Inter', sans-serif);
+    font-weight: 500;
+}
+
+.v2-sankey__node-value {
+    font-size: 15px;
+    font-family: var(--v2-font-display, 'Inter', sans-serif);
+    font-weight: 700;
+}
+
+/* ── Sub-category labels ── */
+.v2-sankey__sub-label {
+    font-size: 12px;
+    font-family: var(--v2-font-display, 'Inter', sans-serif);
+    font-weight: 400;
+}
+
+.v2-sankey__sub-value {
+    font-size: 13px;
+    font-family: var(--v2-font-display, 'Inter', sans-serif);
+    font-weight: 600;
+}
+
+/* ── Legend strip ── */
+.v2-sankey__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--v2-space-2) var(--v2-space-6);
+    padding-top: var(--v2-space-3);
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.v2-sankey__legend-item {
+    display: flex;
+    align-items: center;
+    gap: var(--v2-space-2);
+}
+
+.v2-sankey__legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.v2-sankey__legend-label {
+    font-size: var(--v2-text-xs);
+    color: var(--v2-text-muted);
+}
+
+.v2-sankey__legend-value {
+    font-size: var(--v2-text-xs);
+    font-weight: 600;
+    color: var(--v2-text-secondary);
+}

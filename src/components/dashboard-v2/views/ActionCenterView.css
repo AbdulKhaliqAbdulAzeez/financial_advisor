@@ -1,0 +1,45 @@
+/* ============================================================
+   ActionCenterView — grid placement
+   ============================================================ */
+
+.v2-action-center {
+    display: contents;
+}
+
+/* ── Row 1: Carousel (8) + Emergency Fund (4) ── */
+.v2-action-center__carousel {
+    grid-column: span 8;
+}
+
+.v2-action-center__efund {
+    grid-column: span 4;
+}
+
+/* ── Row 2: AI CTA — full width ── */
+.v2-action-center__cta {
+    grid-column: span 12;
+}
+
+/* ── Tablet (8-col grid) ── */
+@media (max-width: 1024px) {
+    .v2-action-center__carousel {
+        grid-column: span 5;
+    }
+
+    .v2-action-center__efund {
+        grid-column: span 3;
+    }
+
+    .v2-action-center__cta {
+        grid-column: span 8;
+    }
+}
+
+/* ── Mobile — single column ── */
+@media (max-width: 767px) {
+    .v2-action-center__carousel,
+    .v2-action-center__efund,
+    .v2-action-center__cta {
+        grid-column: span 1;
+    }
+}

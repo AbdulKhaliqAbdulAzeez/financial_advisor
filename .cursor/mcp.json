@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "wealthwise-screenshot": {
+      "command": "node",
+      "args": ["mcp/server.mjs"],
+      "cwd": "/home/kepler/Documents/Spring2026/IS219/financial_advisorV2",
+      "env": {
+        "WEALTHWISE_URL": "http://localhost:3000"
+      }
+    }
+  }
+}

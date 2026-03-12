@@ -1,0 +1,51 @@
+/* ============================================================
+   NetWorthBandChart — layout & typography
+   ============================================================ */
+
+.v2-band-chart__title {
+    display: block;
+    font-size: var(--v2-text-sm);
+    font-weight: 600;
+    color: var(--v2-text-primary);
+    letter-spacing: 0.02em;
+    margin-bottom: var(--v2-space-1);
+}
+
+/* ── Legend ── */
+.v2-band-chart__legend {
+    display: flex;
+    gap: var(--v2-space-4);
+    margin-bottom: var(--v2-space-3);
+}
+
+.v2-band-chart__legend-item {
+    display: flex;
+    align-items: center;
+    gap: var(--v2-space-2);
+    font-size: var(--v2-text-xs);
+    line-height: var(--v2-lh-xs);
+    color: var(--v2-text-secondary);
+}
+
+.v2-band-chart__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+/* ── Chart wrapper — keep container dimensions stable ── */
+.v2-band-chart__wrapper {
+    width: 100%;
+    position: relative;
+}
+
+/* ── Override any Recharts default white fills ── */
+.v2-band-chart .recharts-surface {
+    overflow: visible;
+}
+
+.v2-band-chart .recharts-cartesian-axis-tick-value {
+    fill: var(--v2-text-muted);
+    font-size: 12px;
+}

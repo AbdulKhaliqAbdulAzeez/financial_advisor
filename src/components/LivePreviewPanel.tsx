@@ -3,10 +3,11 @@
 //  Renders financial charts as the user answers intake questions.
 //  Each section fades in when its required data is available.
 // ============================================================
+'use client';
 
 import { useMemo } from 'react';
 import {
-    ResponsiveContainer, AreaChart, Area, PieChart, Pie, Cell,
+    ResponsiveContainer, AreaChart, Area,
     BarChart, Bar, LineChart, Line,
     XAxis, YAxis, Tooltip, CartesianGrid, Legend,
 } from 'recharts';
@@ -14,24 +15,23 @@ import type { TooltipProps } from 'recharts';
 import type { UserProfile, StepId } from '../lib/types';
 import { DEFAULT_PROFILE } from '../lib/types';
 import {
-    projectNetWorthMonteCarlo,
-    calcMonthlyCashFlow,
+    projectNetWorthScenarios,
+    calcCurrentCashFlow,
     calcDebtPayoff,
     calc401kGrowth,
     calcIncomeGrowthData,
     calcGoalProgress,
-    estimateEffectiveTaxRate,
     getDebtInterestRate,
 } from '../lib/projections';
 import { formatDollar } from '../lib/parser';
 
-// ---- Design tokens ----
+// ---- Design tokens (Resonant Stark) ----
 const COLORS = {
-    teal: '#00f5c4', purple: '#7c6aff', pink: '#ff6b9d',
-    amber: '#ffb347', blue: '#4fc3f7',
-    muted: '#8a8a9a', green: '#66bb6a', red: '#ff6b6b',
+    teal: '#00DDB3', purple: '#8B7AFF', pink: '#FF6B8A',
+    amber: '#FFBE5C', blue: '#5B9BFF',
+    muted: '#748096', green: '#66bb6a', red: '#FF6B8A',
 };
-const PIE_COLORS = [COLORS.teal, COLORS.purple, COLORS.pink, COLORS.amber, COLORS.blue, COLORS.green];
+const BAR_COLORS = [COLORS.teal, COLORS.purple, COLORS.blue, COLORS.amber, COLORS.pink, COLORS.green];
 
 // ---- Helpers ----
 function yAxisDollar(v: number) {
@@ -95,11 +95,23 @@ function hasGoals(p: Partial<UserProfile>) {
 type Phase = 'empty' | 'personal' | 'career' | 'expenses' | 'debt_savings' | 'goals';
 
 function getPhase(step: StepId): Phase {
-    const personalSteps: StepId[] = ['intro', 'age_retirement', 'location_current', 'location_move_intent', 'location_destination', 'relationship_status', 'family_planning'];
-    const careerSteps: StepId[] = ['career_college', 'career_grad_school', 'career_field', 'career_salary_confirm', 'career_salary_custom', 'salary_growth', 'side_income', 'employer_401k', 'employer_benefits', 'health_insurance'];
-    const expenseSteps: StepId[] = ['lifestyle_housing', 'homeownership_goals', 'lifestyle_transport', 'lifestyle_food', 'hobbies', 'conveniences', 'spending_awareness'];
-    const debtSteps: StepId[] = ['lifestyle_debt', 'debt_breakdown', 'debt_payments', 'investments_savings', 'existing_accounts', 'investments_risk'];
-    const goalSteps: StepId[] = ['short_term_goals', 'financial_literacy', 'safety_net', 'done'];
+    const personalSteps: StepId[] = [
+        'intro', 'age_retirement', 'location_current', 'location_move_intent', 'location_destination',
+        'relationship_status', 'relationship_partner_income',
+        'family_planning', 'family_dependents_count', 'family_support',
+    ];
+    const careerSteps: StepId[] = [
+        'career_field', 'career_salary_confirm', 'career_salary_custom',
+        'salary_growth', 'career_layoff_risk', 'career_unemployment_buffer',
+        'side_income', 'employer_401k', 'health_insurance',
+    ];
+    const expenseSteps: StepId[] = [
+        'lifestyle_housing', 'housing_monthly_amount',
+        'lifestyle_transport', 'transport_vehicle_payment', 'transport_running_costs',
+        'lifestyle_food', 'hobbies', 'spending_subscription_amount', 'spending_irregular_costs',
+    ];
+    const debtSteps: StepId[] = ['lifestyle_debt', 'debt_breakdown', 'debt_account_details', 'investments_savings', 'existing_accounts', 'investments_risk'];
+    const goalSteps: StepId[] = ['short_term_goals', 'safety_net', 'done'];
 
     if (goalSteps.includes(step)) return 'goals';
     if (debtSteps.includes(step)) return 'debt_savings';
@@ -126,12 +138,10 @@ export function LivePreviewPanel({ profile, currentStep }: Props) {
 
     // ── Computed data (only calculate when needed) ──
     const salary = full.salary ?? 0;
-    const expenses = full.derivedMonthlyExpenses ?? 0;
-    const taxRate = estimateEffectiveTaxRate(salary);
 
     const cashFlow = useMemo(
-        () => hasSalary(profile) ? calcMonthlyCashFlow(salary, taxRate, expenses) : null,
-        [salary, taxRate, expenses, profile],
+        () => hasSalary(profile) ? calcCurrentCashFlow(full) : null,
+        [full, profile],
     );
 
     const incomeData = useMemo(
@@ -148,8 +158,12 @@ export function LivePreviewPanel({ profile, currentStep }: Props) {
         if (!hasExpenses(profile)) return null;
         return [
             { name: 'Rent', value: full.derivedRent ?? 0 },
+            { name: 'Utilities', value: (full.utilitiesMonthly ?? 0) + (full.internetMonthly ?? 0) + (full.parkingMonthly ?? 0) },
             { name: 'Transport', value: full.derivedTransportCost ?? 0 },
             { name: 'Food', value: full.derivedGroceryCost ?? 0 },
+            { name: 'Childcare', value: full.childcareMonthly ?? 0 },
+            { name: 'Family Support', value: full.familySupportMonthly ?? 0 },
+            { name: 'Commute', value: full.commuteMonthly ?? 0 },
             { name: 'Hobbies', value: full.derivedHobbyBudget ?? 0 },
             { name: 'Subscriptions', value: full.derivedConvenienceCost ?? 0 },
             { name: 'Insurance', value: full.derivedHealthInsuranceCost ?? 0 },
@@ -159,9 +173,9 @@ export function LivePreviewPanel({ profile, currentStep }: Props) {
 
     const projectionYears = Math.max(1, (full.retirementAge ?? 65) - (full.age ?? 22));
 
-    const monteCarlo = useMemo(() => {
+    const scenarioProjection = useMemo(() => {
         if (!hasSalary(profile) || !hasRiskProfile(profile)) return null;
-        return projectNetWorthMonteCarlo(full, projectionYears);
+        return projectNetWorthScenarios(full, projectionYears);
     }, [full, projectionYears, profile]);
 
     const debtPayoff = useMemo(() => {
@@ -179,25 +193,25 @@ export function LivePreviewPanel({ profile, currentStep }: Props) {
 
     // ── Net worth chart data ──
     const netWorthData = useMemo(() => {
-        if (!monteCarlo) return null;
+        if (!scenarioProjection) return null;
         const startAge = full.age ?? 22;
         const tickInterval = projectionYears <= 15 ? 1 : projectionYears <= 30 ? 5 : 10;
-        return monteCarlo
+        return scenarioProjection
             .filter((_, i) => i % 12 === 0)
-            .map(mc => {
-                const yr = Math.floor(mc.month / 12);
+            .map(point => {
+                const yr = Math.floor(point.month / 12);
                 return {
                     year: yr,
                     label: `Age ${startAge + yr}`,
-                    'Best Case': mc.p90,
-                    'Expected': mc.p50,
-                    'Poor Market': mc.p10,
+                    'Best Case': point.p90,
+                    'Expected': point.p50,
+                    'Poor Market': point.p10,
                 };
             })
             .filter((d, i, arr) =>
                 i === 0 || i === arr.length - 1 || d.year % tickInterval === 0
             );
-    }, [monteCarlo, full.age, projectionYears]);
+    }, [scenarioProjection, full.age, projectionYears]);
 
     // ── Debt curve data ──
     const debtCurveData = useMemo(() => {
@@ -223,99 +237,117 @@ export function LivePreviewPanel({ profile, currentStep }: Props) {
     const nothingYet = !showProfile && !showIncome;
 
     return (
-        <div className="live-preview-panel">
-            <div className="preview-header">
-                <h3>📊 Live Financial Preview</h3>
-                <span className="preview-phase-badge">{
-                    phase === 'empty' || phase === 'personal' ? '🔄 Getting Started...' :
-                        phase === 'career' ? '💼 Career & Income' :
-                            phase === 'expenses' ? '🏠 Lifestyle & Expenses' :
-                                phase === 'debt_savings' ? '💳 Debt & Savings' :
-                                    '🎯 Goals & Wrap-up'
+        <div className="intake-preview">
+            <div className="intake-preview__header">
+                <h3 className="intake-preview__title">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#00DDB3" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="1" y="3" width="14" height="10" rx="2" />
+                        <path d="M4 9V7" /><path d="M7 9V6" /><path d="M10 9V5" /><path d="M13 9V4" />
+                    </svg>
+                    Live Financial Preview
+                </h3>
+                <span className="intake-preview__badge">{
+                    phase === 'empty' || phase === 'personal' ? 'Getting Started' :
+                        phase === 'career' ? 'Career & Income' :
+                            phase === 'expenses' ? 'Lifestyle & Expenses' :
+                                phase === 'debt_savings' ? 'Debt & Savings' :
+                                    'Goals & Wrap-up'
                 }</span>
             </div>
 
-            <div className="preview-cards-scroll">
-                {/* ── Empty state ── */}
+            <div className="intake-preview__scroll">
+                {/* Empty state */}
                 {nothingYet && (
-                    <div className="preview-card preview-empty">
-                        <div className="preview-empty-icon">📈</div>
+                    <div className="intake-preview__card intake-preview__empty">
+                        <div className="intake-preview__empty-icon">
+                            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#505A6B" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                                <rect x="6" y="12" width="36" height="28" rx="4" />
+                                <path d="M14 32l6-8 6 6 8-10" />
+                                <circle cx="36" cy="20" r="3" fill="#505A6B" />
+                            </svg>
+                        </div>
                         <p>Your financial visualizations will appear here as you answer questions.</p>
-                        <div className="preview-dots">
-                            <span className="dot dot-active" />
-                            <span className="dot" />
-                            <span className="dot" />
-                            <span className="dot" />
-                            <span className="dot" />
+                        <div className="intake-preview__dots">
+                            <span className="intake-preview__dot intake-preview__dot--active" />
+                            <span className="intake-preview__dot" />
+                            <span className="intake-preview__dot" />
+                            <span className="intake-preview__dot" />
+                            <span className="intake-preview__dot" />
                         </div>
                     </div>
                 )}
 
-                {/* ── 1. Profile Snapshot ── */}
+                {/* 1. Profile Snapshot */}
                 {showProfile && (
-                    <div className="preview-card preview-card-enter">
-                        <h4 className="preview-card-title">👤 Profile Snapshot</h4>
-                        <div className="preview-kpi-grid">
+                    <div className="intake-preview__card intake-preview__card-enter">
+                        <h4 className="intake-preview__card-title">Profile Snapshot</h4>
+                        <div className="intake-preview__kpi-grid">
                             {profile.age !== undefined && (
-                                <div className="preview-kpi">
-                                    <span className="preview-kpi-value">{profile.age}</span>
-                                    <span className="preview-kpi-label">Age</span>
+                                <div className="intake-preview__kpi">
+                                    <span className="intake-preview__kpi-value">{profile.age}</span>
+                                    <span className="intake-preview__kpi-label">Age</span>
                                 </div>
                             )}
                             {profile.retirementAge !== undefined && (
-                                <div className="preview-kpi">
-                                    <span className="preview-kpi-value">{profile.retirementAge}</span>
-                                    <span className="preview-kpi-label">Retire At</span>
+                                <div className="intake-preview__kpi">
+                                    <span className="intake-preview__kpi-value">{profile.retirementAge}</span>
+                                    <span className="intake-preview__kpi-label">Retire At</span>
                                 </div>
                             )}
                             {profile.retirementAge !== undefined && profile.age !== undefined && (
-                                <div className="preview-kpi">
-                                    <span className="preview-kpi-value" style={{ color: COLORS.teal }}>{profile.retirementAge - profile.age}yr</span>
-                                    <span className="preview-kpi-label">Horizon</span>
+                                <div className="intake-preview__kpi">
+                                    <span className="intake-preview__kpi-value" style={{ color: COLORS.teal }}>{profile.retirementAge - profile.age}yr</span>
+                                    <span className="intake-preview__kpi-label">Horizon</span>
                                 </div>
                             )}
                             {profile.currentCity && (
-                                <div className="preview-kpi">
-                                    <span className="preview-kpi-value" style={{ fontSize: 14 }}>{profile.futureCity || profile.currentCity}</span>
-                                    <span className="preview-kpi-label">City</span>
+                                <div className="intake-preview__kpi">
+                                    <span className="intake-preview__kpi-value" style={{ fontSize: 14 }}>{profile.futureCity || profile.currentCity}</span>
+                                    <span className="intake-preview__kpi-label">City</span>
                                 </div>
                             )}
                         </div>
                     </div>
                 )}
 
-                {/* ── 2. Income & Take-Home KPIs ── */}
+                {/* 2. Income Overview */}
                 {showIncome && cashFlow && (
-                    <div className="preview-card preview-card-enter">
-                        <h4 className="preview-card-title">💰 Income Overview</h4>
-                        <div className="preview-kpi-grid">
-                            <div className="preview-kpi">
-                                <span className="preview-kpi-value" style={{ color: COLORS.teal }}>{formatDollar(salary)}</span>
-                                <span className="preview-kpi-label">Salary/yr</span>
+                    <div className="intake-preview__card intake-preview__card-enter">
+                        <h4 className="intake-preview__card-title">Income Overview</h4>
+                        <div className="intake-preview__kpi-grid">
+                            <div className="intake-preview__kpi">
+                                <span className="intake-preview__kpi-value" style={{ color: COLORS.teal }}>{formatDollar(salary)}</span>
+                                <span className="intake-preview__kpi-label">Salary/yr</span>
                             </div>
-                            <div className="preview-kpi">
-                                <span className="preview-kpi-value">{formatDollar(cashFlow.netMonthly)}</span>
-                                <span className="preview-kpi-label">Take-Home/mo</span>
+                            <div className="intake-preview__kpi">
+                                <span className="intake-preview__kpi-value">{formatDollar(cashFlow.netMonthly)}</span>
+                                <span className="intake-preview__kpi-label">Take-Home/mo</span>
                             </div>
-                            <div className="preview-kpi">
-                                <span className="preview-kpi-value" style={{ color: COLORS.purple }}>{Math.round(cashFlow.effectiveTaxRate * 100)}%</span>
-                                <span className="preview-kpi-label">Tax Rate</span>
+                            <div className="intake-preview__kpi">
+                                <span className="intake-preview__kpi-value" style={{ color: COLORS.purple }}>{Math.round(cashFlow.effectiveTaxRate * 100)}%</span>
+                                <span className="intake-preview__kpi-label">Tax Rate</span>
                             </div>
                             {(profile.sideIncome ?? 0) > 0 && (
-                                <div className="preview-kpi">
-                                    <span className="preview-kpi-value" style={{ color: COLORS.amber }}>+{formatDollar(profile.sideIncome!)}</span>
-                                    <span className="preview-kpi-label">Side Income/mo</span>
+                                <div className="intake-preview__kpi">
+                                    <span className="intake-preview__kpi-value" style={{ color: COLORS.amber }}>+{formatDollar(profile.sideIncome!)}</span>
+                                    <span className="intake-preview__kpi-label">Side Income/mo</span>
+                                </div>
+                            )}
+                            {profile.hasPartner && (profile.partnerIncome ?? 0) > 0 && (
+                                <div className="intake-preview__kpi">
+                                    <span className="intake-preview__kpi-value" style={{ color: COLORS.blue }}>{formatDollar(profile.partnerIncome!)}</span>
+                                    <span className="intake-preview__kpi-label">Partner Income/yr</span>
                                 </div>
                             )}
                         </div>
                     </div>
                 )}
 
-                {/* ── 3. Income Growth Chart ── */}
+                {/* 3. Income Growth */}
                 {showIncome && incomeData && incomeData.length > 1 && (
-                    <div className="preview-card preview-card-enter">
-                        <h4 className="preview-card-title">📈 Income Growth Trajectory</h4>
-                        <div className="preview-chart-container">
+                    <div className="intake-preview__card intake-preview__card-enter">
+                        <h4 className="intake-preview__card-title">Income Growth Trajectory</h4>
+                        <div className="intake-preview__chart">
                             <ResponsiveContainer width="100%" height={180}>
                                 <BarChart data={incomeData.slice(0, 11)} margin={{ top: 5, right: 10, left: 5, bottom: 5 }}>
                                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.07)" />
@@ -326,6 +358,9 @@ export function LivePreviewPanel({ profile, currentStep }: Props) {
                                     {(profile.sideIncome ?? 0) > 0 && (
                                         <Bar dataKey="sideIncome" name="Side Income" stackId="income" fill={COLORS.amber} />
                                     )}
+                                    {profile.hasPartner && (profile.partnerIncome ?? 0) > 0 && (
+                                        <Bar dataKey="partnerIncome" name="Partner Income" stackId="income" fill={COLORS.blue} />
+                                    )}
                                     {(profile.employer401kMatch ?? 0) > 0 && (
                                         <Bar dataKey="matchValue" name="401(k) Match" stackId="income" fill={COLORS.purple} radius={[3, 3, 0, 0]} />
                                     )}
@@ -335,94 +370,102 @@ export function LivePreviewPanel({ profile, currentStep }: Props) {
                     </div>
                 )}
 
-                {/* ── 4. 401(k) Free Money ── */}
+                {/* 4. 401(k) Free Money */}
                 {show401k && match401k && (
-                    <div className="preview-card preview-card-enter">
-                        <h4 className="preview-card-title">🏦 401(k) Free Money</h4>
-                        <div className="preview-kpi-grid">
-                            <div className="preview-kpi">
-                                <span className="preview-kpi-value" style={{ color: COLORS.teal }}>{formatDollar(match401k.yearlyContribution)}</span>
-                                <span className="preview-kpi-label">You contribute/yr</span>
+                    <div className="intake-preview__card intake-preview__card-enter">
+                        <h4 className="intake-preview__card-title">401(k) Employer Match</h4>
+                        <div className="intake-preview__kpi-grid">
+                            <div className="intake-preview__kpi">
+                                <span className="intake-preview__kpi-value" style={{ color: COLORS.teal }}>{formatDollar(match401k.yearlyContribution)}</span>
+                                <span className="intake-preview__kpi-label">You contribute/yr</span>
                             </div>
-                            <div className="preview-kpi">
-                                <span className="preview-kpi-value" style={{ color: COLORS.purple }}>{formatDollar(match401k.yearlyMatch)}</span>
-                                <span className="preview-kpi-label">Employer match/yr</span>
+                            <div className="intake-preview__kpi">
+                                <span className="intake-preview__kpi-value" style={{ color: COLORS.purple }}>{formatDollar(match401k.yearlyMatch)}</span>
+                                <span className="intake-preview__kpi-label">Employer match/yr</span>
                             </div>
-                            <div className="preview-kpi">
-                                <span className="preview-kpi-value" style={{ color: COLORS.amber, fontSize: 16 }}>{formatDollar(match401k.projected40yr)}</span>
-                                <span className="preview-kpi-label">Projected at retirement</span>
-                            </div>
-                        </div>
-                    </div>
-                )}
-
-                {/* ── 5. Budget Breakdown Pie ── */}
-                {showBudget && budgetData && (
-                    <div className="preview-card preview-card-enter">
-                        <h4 className="preview-card-title">🥧 Monthly Budget</h4>
-                        <div className="preview-chart-container" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <div style={{ flex: '0 0 140px' }}>
-                                <ResponsiveContainer width="100%" height={140}>
-                                    <PieChart>
-                                        <Pie data={budgetData} cx="50%" cy="50%" innerRadius={35} outerRadius={60} paddingAngle={3} dataKey="value">
-                                            {budgetData.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
-                                        </Pie>
-                                        <Tooltip content={<MiniTooltip />} />
-                                    </PieChart>
-                                </ResponsiveContainer>
-                            </div>
-                            <div className="preview-budget-legend">
-                                {budgetData.map((d, i) => (
-                                    <div key={d.name} className="preview-legend-item">
-                                        <span className="legend-dot" style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />
-                                        <span className="preview-legend-label">{d.name}</span>
-                                        <span className="preview-legend-value">{formatDollar(d.value)}</span>
-                                    </div>
-                                ))}
+                            <div className="intake-preview__kpi">
+                                <span className="intake-preview__kpi-value" style={{ color: COLORS.amber, fontSize: 16 }}>{formatDollar(match401k.projected40yr)}</span>
+                                <span className="intake-preview__kpi-label">Projected at retirement</span>
                             </div>
                         </div>
                     </div>
                 )}
 
-                {/* ── 6. Cash Flow KPI ── */}
+                {/* 5. Budget Breakdown — proportional horizontal bars (honest) */}
+                {showBudget && budgetData && (() => {
+                    const total = budgetData.reduce((s, d) => s + d.value, 0);
+                    const sorted = [...budgetData].sort((a, b) => b.value - a.value);
+                    return (
+                        <div className="intake-preview__card intake-preview__card-enter">
+                            <div className="intake-preview__card-header">
+                                <h4 className="intake-preview__card-title">Monthly Budget</h4>
+                                <span className="intake-preview__card-total">{formatDollar(total)}/mo</span>
+                            </div>
+                            <div className="intake-preview__budget-bars">
+                                {sorted.map((d, i) => {
+                                    const pct = total > 0 ? (d.value / total) * 100 : 0;
+                                    const color = BAR_COLORS[i % BAR_COLORS.length];
+                                    return (
+                                        <div key={d.name} className="intake-preview__budget-row">
+                                            <div className="intake-preview__budget-meta">
+                                                <span className="intake-preview__budget-dot" style={{ background: color }} />
+                                                <span className="intake-preview__budget-name">{d.name}</span>
+                                                <span className="intake-preview__budget-value">{formatDollar(d.value)}</span>
+                                                <span className="intake-preview__budget-pct">{pct.toFixed(1)}%</span>
+                                            </div>
+                                            <div className="intake-preview__budget-track">
+                                                <div
+                                                    className="intake-preview__budget-fill"
+                                                    style={{ width: `${pct}%`, background: color }}
+                                                />
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    );
+                })()}
+
+                {/* 6. Cash Flow */}
                 {showCashFlow && cashFlow && (
-                    <div className="preview-card preview-card-enter">
-                        <h4 className="preview-card-title">💸 Monthly Cash Flow</h4>
-                        <div className="preview-kpi-grid">
-                            <div className="preview-kpi">
-                                <span className="preview-kpi-value">{formatDollar(cashFlow.netMonthly)}</span>
-                                <span className="preview-kpi-label">Net Income</span>
+                    <div className="intake-preview__card intake-preview__card-enter">
+                        <h4 className="intake-preview__card-title">Monthly Cash Flow</h4>
+                        <div className="intake-preview__kpi-grid">
+                            <div className="intake-preview__kpi">
+                                <span className="intake-preview__kpi-value">{formatDollar(cashFlow.netMonthly)}</span>
+                                <span className="intake-preview__kpi-label">Net Income</span>
                             </div>
-                            <div className="preview-kpi">
-                                <span className="preview-kpi-value" style={{ color: COLORS.pink }}>{formatDollar(cashFlow.expenses)}</span>
-                                <span className="preview-kpi-label">Expenses</span>
+                            <div className="intake-preview__kpi">
+                                <span className="intake-preview__kpi-value" style={{ color: COLORS.pink }}>{formatDollar(cashFlow.expenses)}</span>
+                                <span className="intake-preview__kpi-label">Expenses</span>
                             </div>
-                            <div className="preview-kpi">
-                                <span className="preview-kpi-value" style={{ color: cashFlow.isNegative ? COLORS.red : COLORS.teal }}>
+                            <div className="intake-preview__kpi">
+                                <span className="intake-preview__kpi-value" style={{ color: cashFlow.isNegative ? COLORS.red : COLORS.teal }}>
                                     {cashFlow.isNegative ? '' : '+'}{formatDollar(cashFlow.surplus)}
                                 </span>
-                                <span className="preview-kpi-label">Surplus</span>
+                                <span className="intake-preview__kpi-label">Surplus</span>
                             </div>
-                            <div className="preview-kpi">
-                                <span className="preview-kpi-value" style={{ color: COLORS.purple }}>{Math.round(cashFlow.savingsRate * 100)}%</span>
-                                <span className="preview-kpi-label">Savings Rate</span>
+                            <div className="intake-preview__kpi">
+                                <span className="intake-preview__kpi-value" style={{ color: COLORS.purple }}>{Math.round(cashFlow.savingsRate * 100)}%</span>
+                                <span className="intake-preview__kpi-label">Savings Rate</span>
                             </div>
                         </div>
                         {cashFlow.isNegative && (
-                            <div className="preview-alert">⚠️ Expenses exceed income — consider adjustments</div>
+                            <div className="intake-preview__alert">Expenses exceed income — consider adjustments</div>
                         )}
                     </div>
                 )}
 
-                {/* ── 7. Debt Payoff ── */}
+                {/* 7. Debt Payoff */}
                 {showDebt && debtPayoff && (
-                    <div className="preview-card preview-card-enter">
-                        <h4 className="preview-card-title">💳 Debt Payoff</h4>
+                    <div className="intake-preview__card intake-preview__card-enter">
+                        <h4 className="intake-preview__card-title">Debt Payoff</h4>
                         {debtPayoff.neverPaidOff ? (
-                            <div className="preview-alert">⚠️ Payment doesn't cover interest — debt is growing</div>
+                            <div className="intake-preview__alert">Payment doesn&apos;t cover interest — debt is growing</div>
                         ) : debtCurveData ? (
                             <>
-                                <div className="preview-chart-container">
+                                <div className="intake-preview__chart">
                                     <ResponsiveContainer width="100%" height={150}>
                                         <LineChart data={debtCurveData} margin={{ top: 5, right: 10, left: 5, bottom: 5 }}>
                                             <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.07)" />
@@ -433,22 +476,22 @@ export function LivePreviewPanel({ profile, currentStep }: Props) {
                                         </LineChart>
                                     </ResponsiveContainer>
                                 </div>
-                                <p className="preview-footnote">
+                                <p className="intake-preview__footnote">
                                     Debt-free in <strong>{debtPayoff.payoffMonth < 12
                                         ? `${debtPayoff.payoffMonth} months`
                                         : `${(debtPayoff.payoffMonth / 12).toFixed(1)} years`
-                                    }</strong> · {formatDollar(debtPayoff.monthlyPayment)}/mo
+                                    }</strong> at {formatDollar(debtPayoff.monthlyPayment)}/mo
                                 </p>
                             </>
                         ) : null}
                     </div>
                 )}
 
-                {/* ── 8. Net Worth Monte Carlo ── */}
+                {/* 8. Net Worth Scenario */}
                 {showNetWorth && netWorthData && (
-                    <div className="preview-card preview-card-enter">
-                        <h4 className="preview-card-title">📈 Net Worth Projection</h4>
-                        <div className="preview-chart-container">
+                    <div className="intake-preview__card intake-preview__card-enter">
+                        <h4 className="intake-preview__card-title">Net Worth Scenario Projection</h4>
+                        <div className="intake-preview__chart">
                             <ResponsiveContainer width="100%" height={200}>
                                 <AreaChart data={netWorthData} margin={{ top: 5, right: 10, left: 5, bottom: 5 }}>
                                     <defs>
@@ -472,23 +515,23 @@ export function LivePreviewPanel({ profile, currentStep }: Props) {
                                 </AreaChart>
                             </ResponsiveContainer>
                         </div>
-                        <p className="preview-footnote">
-                            Monte Carlo confidence band · {({ conservative: '🛡️ 5.5%', moderate: '⚖️ 7%', aggressive: '🚀 9%' })[full.riskProfile ?? 'moderate']}/yr
+                        <p className="intake-preview__footnote">
+                            Scenario-based projection with {({ conservative: '5.5%', moderate: '7%', aggressive: '9%' })[full.riskProfile ?? 'moderate']}/yr mean return, salary growth, side income, partner income, employer match, account mix, dynamic taxes, and debt strategy.
                         </p>
                     </div>
                 )}
 
-                {/* ── 9. Goal Progress ── */}
+                {/* 9. Goal Progress */}
                 {showGoals && goalProgress && goalProgress.map((g, i) => (
-                    <div key={i} className="preview-card preview-card-enter">
-                        <h4 className="preview-card-title">{g.emoji} {g.name}</h4>
-                        <div className="preview-goal-bar-track">
-                            <div className="preview-goal-bar-fill" style={{
+                    <div key={i} className="intake-preview__card intake-preview__card-enter">
+                        <h4 className="intake-preview__card-title">{g.name}</h4>
+                        <div className="intake-preview__goal-track">
+                            <div className="intake-preview__goal-fill" style={{
                                 width: `${Math.min(100, g.progressPct)}%`,
                                 background: `linear-gradient(90deg, ${COLORS.teal}, ${COLORS.purple})`,
                             }} />
                         </div>
-                        <div className="preview-goal-footer">
+                        <div className="intake-preview__goal-footer">
                             <span>{formatDollar(g.monthlyAllocation)}/mo</span>
                             <span>{g.target ? formatDollar(g.target) : '—'}</span>
                             <span>{g.monthsToGoal < Infinity
@@ -499,16 +542,26 @@ export function LivePreviewPanel({ profile, currentStep }: Props) {
                     </div>
                 ))}
 
-                {/* ── Upcoming sections placeholder ── */}
+                {/* Upcoming placeholders */}
                 {!showNetWorth && showIncome && (
-                    <div className="preview-card preview-placeholder">
-                        <div className="placeholder-icon">🔒</div>
+                    <div className="intake-preview__card intake-preview__placeholder">
+                        <div className="intake-preview__placeholder-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#505A6B" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                                <rect x="3" y="11" width="18" height="11" rx="2" />
+                                <path d="M7 11V7a5 5 0 0110 0v4" />
+                            </svg>
+                        </div>
                         <p>Net worth projection will appear after you set your risk profile and savings.</p>
                     </div>
                 )}
                 {!showBudget && showIncome && (
-                    <div className="preview-card preview-placeholder">
-                        <div className="placeholder-icon">🔒</div>
+                    <div className="intake-preview__card intake-preview__placeholder">
+                        <div className="intake-preview__placeholder-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#505A6B" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                                <rect x="3" y="11" width="18" height="11" rx="2" />
+                                <path d="M7 11V7a5 5 0 0110 0v4" />
+                            </svg>
+                        </div>
                         <p>Budget breakdown unlocks after lifestyle questions.</p>
                     </div>
                 )}

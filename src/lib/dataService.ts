@@ -1,11 +1,12 @@
+'use client';
 // ============================================================
 //  dataService.ts — Frontend API client for the Wealthwise backend
 //  Fetches real salary / housing / tax data with graceful fallback
 // ============================================================
 
 import { getCached, setCached } from './toolCache';
+import { buildApiUrl, logApiError, logApiHttpError } from './apiConfig';
 
-const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? 'http://localhost:3001';
 const TIMEOUT_MS = 5000;
 
 // ---- Types matching server response shape ----
@@ -46,6 +47,17 @@ export interface LookupResult {
     taxes: TaxData | null;
 }
 
+export type ToolFetchStatus = 'success' | 'http-error' | 'network-error' | 'config-error' | 'tool-error' | 'invalid-response';
+
+export interface ToolFetchResult<T> {
+    ok: boolean;
+    data: T | null;
+    status: ToolFetchStatus;
+    errorMessage?: string;
+    statusCode?: number;
+    fromCache: boolean;
+}
+
 // ---- Fetch with timeout ----
 async function fetchWithTimeout(url: string): Promise<Response> {
     const controller = new AbortController();
@@ -66,12 +78,15 @@ export async function fetchLookup(career: string, city: string): Promise<LookupR
     if (!career.trim()) return null;
     try {
         const params = new URLSearchParams({ career, city });
-        const res = await fetchWithTimeout(`${API_BASE}/api/lookup?${params}`);
-        if (!res.ok) return null;
+        const res = await fetchWithTimeout(buildApiUrl(`/api/lookup?${params}`));
+        if (!res.ok) {
+            logApiHttpError('GET /api/lookup', res);
+            return null;
+        }
         const data: LookupResult = await res.json();
         return data;
-    } catch {
-        // Network error, timeout, or server offline — silent fallback
+    } catch (err) {
+        logApiError('GET /api/lookup', err);
         return null;
     }
 }
@@ -82,9 +97,14 @@ export async function fetchLookup(career: string, city: string): Promise<LookupR
  */
 export async function checkBackendHealth(): Promise<boolean> {
     try {
-        const res = await fetchWithTimeout(`${API_BASE}/api/health`);
+        const res = await fetchWithTimeout(buildApiUrl('/api/health'));
+        if (!res.ok) {
+            logApiHttpError('GET /api/health', res);
+            return false;
+        }
         return res.ok;
-    } catch {
+    } catch (err) {
+        logApiError('GET /api/health', err);
         return false;
     }
 }
@@ -119,23 +139,72 @@ export function formatTaxNote(taxes: TaxData | null): string {
  * Results are cached for 30 minutes per (toolName, params) pair.
  * Returns null on error or timeout — callers should handle gracefully.
  */
+export async function fetchToolWithStatus<T = unknown>(
+    toolName: string,
+    params: Record<string, unknown> = {},
+): Promise<ToolFetchResult<T>> {
+    const cached = getCached<T>(toolName, params);
+    if (cached !== null) {
+        return {
+            ok: true,
+            data: cached,
+            status: 'success',
+            fromCache: true,
+        };
+    }
+
+    try {
+        const paramStr = encodeURIComponent(JSON.stringify(params));
+        const url = buildApiUrl(`/api/tools/${toolName}?params=${paramStr}`);
+        const res = await fetchWithTimeout(url);
+        if (!res.ok) {
+            logApiHttpError(`GET /api/tools/${toolName}`, res);
+            return {
+                ok: false,
+                data: null,
+                status: 'http-error',
+                statusCode: res.status,
+                errorMessage: `${res.status} ${res.statusText}`,
+                fromCache: false,
+            };
+        }
+        const data: T = await res.json();
+        if ((data as Record<string, unknown>)?.error) {
+            logApiError(`GET /api/tools/${toolName}`, (data as Record<string, unknown>).error);
+            return {
+                ok: false,
+                data: null,
+                status: 'tool-error',
+                errorMessage: String((data as Record<string, unknown>).error),
+                fromCache: false,
+            };
+        }
+        setCached(toolName, params, data);
+        return {
+            ok: true,
+            data,
+            status: 'success',
+            fromCache: false,
+        };
+    } catch (err) {
+        logApiError(`GET /api/tools/${toolName}`, err);
+        const message = err instanceof Error ? err.message : String(err);
+        return {
+            ok: false,
+            data: null,
+            status: message.includes('Production API misconfiguration') || message.includes('NEXT_PUBLIC_API_BASE')
+                ? 'config-error'
+                : 'network-error',
+            errorMessage: message,
+            fromCache: false,
+        };
+    }
+}
+
 export async function fetchTool<T = unknown>(
     toolName: string,
     params: Record<string, unknown> = {},
 ): Promise<T | null> {
-    const cached = getCached<T>(toolName, params);
-    if (cached !== null) return cached;
-
-    try {
-        const paramStr = encodeURIComponent(JSON.stringify(params));
-        const url = `${API_BASE}/api/tools/${toolName}?params=${paramStr}`;
-        const res = await fetchWithTimeout(url);
-        if (!res.ok) return null;
-        const data: T = await res.json();
-        if ((data as Record<string, unknown>)?.error) return null;
-        setCached(toolName, params, data);
-        return data;
-    } catch {
-        return null;
-    }
+    const result = await fetchToolWithStatus<T>(toolName, params);
+    return result.ok ? result.data : null;
 }

@@ -1,0 +1,192 @@
+/* ============================================================
+   Header styles — top bar, tabs, responsive behavior
+   ============================================================ */
+
+.v2-header {
+    position: fixed;
+    top: 0;
+    left: var(--v2-sidebar-collapsed);
+    right: 0;
+    z-index: 90;
+    background: rgba(10, 14, 20, 0.65);
+    backdrop-filter: blur(12px) saturate(1.2);
+    -webkit-backdrop-filter: blur(12px) saturate(1.2);
+    border-bottom: 1px solid var(--v2-surface-border);
+    transition: left var(--v2-duration-normal) var(--v2-ease-out);
+}
+
+.v2-header__inner {
+    display: flex;
+    align-items: center;
+    gap: var(--v2-space-4);
+    height: var(--v2-header-height);
+    max-width: var(--v2-max-width);
+    margin: 0 auto;
+    padding: 0 var(--v2-space-6);
+}
+
+/* ── Hamburger: mobile only ── */
+.v2-header__hamburger {
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    width: 36px;
+    height: 36px;
+    padding: 8px;
+    border: none;
+    border-radius: var(--v2-radius-sm);
+    background: transparent;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.v2-header__hamburger-bar {
+    display: block;
+    width: 100%;
+    height: 1.5px;
+    background: var(--v2-text-secondary);
+    border-radius: 1px;
+    transition: background var(--v2-duration-fast) var(--v2-ease-out);
+}
+
+.v2-header__hamburger:hover .v2-header__hamburger-bar {
+    background: var(--v2-text-primary);
+}
+
+.v2-header__hamburger:focus-visible {
+    box-shadow: var(--v2-focus-ring);
+}
+
+/* ── Wordmark: mobile only ── */
+.v2-header__wordmark {
+    display: none;
+    font-weight: 600;
+    font-size: var(--v2-text-base);
+    color: var(--v2-text-primary);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+}
+
+/* ── Tab navigation ── */
+.v2-header__tabs {
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.v2-header__tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.v2-header__tab-list {
+    display: flex;
+    align-items: center;
+    gap: var(--v2-space-1);
+}
+
+.v2-header__tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 var(--v2-space-4);
+    border: none;
+    border-radius: var(--v2-radius-sm);
+    background: transparent;
+    color: var(--v2-text-secondary);
+    font-family: var(--v2-font-display);
+    font-size: var(--v2-text-sm);
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color var(--v2-duration-fast) var(--v2-ease-out);
+}
+
+.v2-header__tab:hover {
+    color: var(--v2-text-primary);
+}
+
+.v2-header__tab:focus-visible {
+    color: var(--v2-text-primary);
+    box-shadow: var(--v2-focus-ring);
+    border-radius: var(--v2-radius-sm);
+}
+
+.v2-header__tab--active {
+    color: var(--v2-text-primary);
+}
+
+/* ── Animated underline indicator ── */
+.v2-header__tab-indicator {
+    position: absolute;
+    bottom: 0;
+    left: var(--v2-space-3);
+    right: var(--v2-space-3);
+    height: 2px;
+    border-radius: 1px;
+    background: var(--v2-accent-teal);
+}
+
+/* ── Right slot ── */
+.v2-header__right {
+    display: flex;
+    align-items: center;
+    gap: var(--v2-space-3);
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+.v2-header__avatar-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--v2-glass-border);
+    color: var(--v2-text-muted);
+    background: var(--v2-surface-2);
+}
+
+/* ── Ticker slot ── */
+.v2-header__ticker {
+    border-top: 1px solid var(--v2-surface-border);
+    padding: var(--v2-space-2) var(--v2-space-6);
+    max-width: var(--v2-max-width);
+    margin: 0 auto;
+}
+
+/* ── Responsive ── */
+@media (max-width: 767px) {
+    .v2-header {
+        left: 0;
+    }
+
+    .v2-header__hamburger {
+        display: flex;
+    }
+
+    .v2-header__wordmark {
+        display: block;
+    }
+
+    .v2-header__tabs {
+        flex: 1;
+    }
+
+    .v2-header__tab {
+        font-size: var(--v2-text-xs);
+        padding: 0 var(--v2-space-3);
+        height: 32px;
+    }
+}
+
+@media (max-width: 480px) {
+    .v2-header__tabs {
+        /* On very small screens, allow horizontal scroll */
+        flex: 1;
+        overflow-x: auto;
+    }
+}

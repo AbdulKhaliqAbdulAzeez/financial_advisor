@@ -1,3 +1,4 @@
+'use client';
 // ============================================================
 //  useProfileState.ts — Persistent UserProfile hook (multi-user)
 //  Profile is keyed by authenticated user ID so each account
@@ -19,7 +20,16 @@ interface PersistedState {
     isDone: boolean;
 }
 
+function canUseStorage(): boolean {
+    try {
+        return typeof window !== 'undefined' && typeof window.localStorage !== 'undefined';
+    } catch {
+        return false;
+    }
+}
+
 function loadFromStorage(userId: string): PersistedState {
+    if (!canUseStorage()) return { profile: null, isDone: false };
     try {
         const raw = localStorage.getItem(storageKey(userId));
         const done = localStorage.getItem(storageDoneKey(userId));
@@ -32,6 +42,7 @@ function loadFromStorage(userId: string): PersistedState {
 }
 
 function saveToStorage(userId: string, profile: UserProfile | null, isDone: boolean): void {
+    if (!canUseStorage()) return;
     try {
         if (profile) {
             localStorage.setItem(storageKey(userId), JSON.stringify(profile));

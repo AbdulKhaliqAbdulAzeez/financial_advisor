@@ -1,0 +1,223 @@
+/* ============================================================
+   Sidebar styles — desktop rail + mobile overlay
+   ============================================================ */
+
+/* ── Desktop sidebar (icon rail) ── */
+.v2-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 100;
+    height: 100dvh;
+    width: 72px;              /* controlled by motion animate */
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: var(--v2-surface-1);
+    border-right: 1px solid var(--v2-surface-border);
+    padding: var(--v2-space-4) 0;
+    user-select: none;
+}
+
+/* ── Logo ── */
+.v2-sidebar__logo {
+    display: flex;
+    align-items: center;
+    gap: var(--v2-space-3);
+    padding: var(--v2-space-3) var(--v2-space-5);
+    margin-bottom: var(--v2-space-6);
+    min-height: 48px;
+}
+
+.v2-sidebar__logo-mark {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border-radius: var(--v2-radius-sm);
+    background: linear-gradient(135deg, var(--v2-accent-teal), var(--v2-accent-purple));
+    color: var(--v2-surface-0);
+    font-weight: 700;
+    font-size: var(--v2-text-base);
+    line-height: 1;
+}
+
+.v2-sidebar__logo-text {
+    font-size: var(--v2-text-base);
+    font-weight: 600;
+    color: var(--v2-text-primary);
+    white-space: nowrap;
+    letter-spacing: -0.01em;
+}
+
+/* ── Nav lists ── */
+.v2-sidebar__nav,
+.v2-sidebar__bottom {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--v2-space-1);
+}
+
+.v2-sidebar__nav {
+    flex: 1;
+}
+
+.v2-sidebar__divider {
+    height: 1px;
+    background: var(--v2-surface-border);
+    margin: var(--v2-space-4) var(--v2-space-5);
+}
+
+.v2-sidebar__bottom {
+    margin-top: auto;
+    padding-bottom: var(--v2-space-2);
+}
+
+/* ── Nav item ── */
+.v2-sidebar__item {
+    padding: 0 var(--v2-space-3);
+}
+
+.v2-sidebar__btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--v2-space-3);
+    width: 100%;
+    padding: var(--v2-space-3) var(--v2-space-3);
+    border: none;
+    border-radius: var(--v2-radius-sm);
+    background: transparent;
+    color: var(--v2-text-secondary);
+    font-family: var(--v2-font-display);
+    font-size: var(--v2-text-sm);
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color var(--v2-duration-fast) var(--v2-ease-out),
+                background var(--v2-duration-fast) var(--v2-ease-out);
+}
+
+.v2-sidebar__btn:hover {
+    color: var(--v2-text-primary);
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.v2-sidebar__btn:focus-visible {
+    color: var(--v2-text-primary);
+    box-shadow: var(--v2-focus-ring);
+}
+
+.v2-sidebar__btn--active {
+    color: var(--v2-accent-teal);
+}
+
+.v2-sidebar__btn--active:hover {
+    color: var(--v2-accent-teal);
+    background: rgba(0, 221, 179, 0.06);
+}
+
+.v2-sidebar__btn--muted {
+    color: var(--v2-text-muted);
+}
+
+.v2-sidebar__btn--muted:hover {
+    color: var(--v2-text-secondary);
+}
+
+/* Redo Intake — amber accent, stands out as a utility action */
+.v2-sidebar__btn--account {
+    color: var(--v2-accent-teal, #00DDB3);
+    opacity: 0.8;
+}
+
+.v2-sidebar__btn--account:hover {
+    color: var(--v2-accent-teal, #00DDB3);
+    background: rgba(0, 221, 179, 0.07);
+    opacity: 1;
+}
+
+.v2-sidebar__btn--redo {
+    color: var(--v2-accent-amber, #FFBE5C);
+    opacity: 0.75;
+}
+
+.v2-sidebar__btn--redo:hover {
+    color: var(--v2-accent-amber, #FFBE5C);
+    background: rgba(255, 190, 92, 0.06);
+    opacity: 1;
+}
+
+/* ── Active indicator bar ── */
+.v2-sidebar__indicator {
+    position: absolute;
+    left: -12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 20px;
+    border-radius: 0 2px 2px 0;
+    background: var(--v2-accent-teal);
+}
+
+/* ── Icon & label ── */
+.v2-sidebar__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+}
+
+.v2-sidebar__label {
+    opacity: 0;
+    transition: opacity var(--v2-duration-fast) var(--v2-ease-out);
+    overflow: hidden;
+}
+
+/* Show labels when sidebar is expanded */
+.v2-sidebar[data-expanded='true'] .v2-sidebar__label {
+    opacity: 1;
+}
+
+/* ── Mobile overlay ── */
+.v2-sidebar-backdrop {
+    display: none;
+}
+
+.v2-sidebar--mobile {
+    display: none;
+}
+
+/* ── Responsive: hide desktop on mobile, show mobile drawer ── */
+@media (max-width: 767px) {
+    .v2-sidebar:not(.v2-sidebar--mobile) {
+        display: none;
+    }
+
+    .v2-sidebar-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 99;
+        background: rgba(0, 0, 0, 0.6);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+    }
+
+    .v2-sidebar--mobile {
+        display: flex;
+        width: 280px;
+        z-index: 100;
+    }
+
+    .v2-sidebar--mobile .v2-sidebar__label {
+        opacity: 1;
+    }
+}

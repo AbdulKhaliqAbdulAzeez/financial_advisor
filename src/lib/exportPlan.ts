@@ -1,3 +1,4 @@
+'use client';
 // ============================================================
 //  exportPlan.ts — Sprint 1.2: "Download my Plan" utility
 //  Generates a clean JSON export of the user's financial plan

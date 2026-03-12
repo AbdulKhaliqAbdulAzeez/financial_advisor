@@ -1,0 +1,102 @@
+/* ============================================================
+   HealthScore — gauge arc + centred score
+   ============================================================ */
+
+.v2-health-score {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: var(--v2-space-6) var(--v2-space-4);
+    min-height: 260px;
+}
+
+/* ── SVG arc ── */
+.v2-health-score__svg {
+    width: 180px;
+    height: 180px;
+    flex-shrink: 0;
+}
+
+.v2-health-score__track {
+    stroke: var(--v2-surface-2);
+}
+
+.v2-health-score__fill {
+    filter: drop-shadow(0 0 6px currentColor);
+}
+
+/* ── Overlaid text content ── */
+.v2-health-score__content {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -46%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    pointer-events: none;
+}
+
+.v2-health-score__number {
+    font-size: var(--v2-text-4xl);
+    font-weight: 700;
+    line-height: var(--v2-lh-4xl);
+    color: var(--v2-text-primary);
+    letter-spacing: -0.02em;
+}
+
+.v2-health-score__grade {
+    font-size: var(--v2-text-sm);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.v2-health-score__label {
+    font-size: var(--v2-text-xs);
+    color: var(--v2-text-muted);
+    margin-top: var(--v2-space-1);
+}
+
+/* ── Scoring factors breakdown grid ── */
+.v2-health-score__factors {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 10px;
+    width: 100%;
+    padding: 0 var(--v2-space-2) var(--v2-space-2);
+    margin-top: var(--v2-space-3);
+    border-top: 1px solid var(--v2-surface-border);
+    padding-top: var(--v2-space-3);
+}
+
+.v2-health-score__factor {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px;
+}
+
+.v2-health-score__factor-label {
+    font-size: 0.68rem;
+    color: var(--v2-text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.v2-health-score__factor-pts {
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.v2-health-score__factor-max {
+    font-size: 0.62rem;
+    font-weight: 400;
+    color: var(--v2-text-muted);
+}

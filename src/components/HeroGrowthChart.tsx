@@ -1,6 +1,7 @@
 // ============================================================
 //  HeroGrowthChart.tsx — Animated portfolio growth hero visual
 // ============================================================
+'use client';
 import { useEffect, useState } from 'react';
 import {
     AreaChart,
@@ -12,7 +13,7 @@ import {
     ResponsiveContainer,
 } from 'recharts';
 
-// ── Simulated 30-year Monte Carlo projection data ──────────────
+// ── Simulated 30-year scenario projection data ──────────────
 const RAW = [
     { year: '2025', portfolio: 12000,  benchmark: 12000  },
     { year: '2026', portfolio: 15800,  benchmark: 13900  },

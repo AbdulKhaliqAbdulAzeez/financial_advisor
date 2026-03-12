@@ -1,0 +1,45 @@
+/* ============================================================
+   IntelligenceView — grid placement
+   ============================================================ */
+
+.v2-intelligence {
+    display: contents;
+}
+
+/* ── Row 1: Ticker — full width ── */
+.v2-intelligence__ticker {
+    grid-column: span 12;
+}
+
+/* ── Row 2: Tax bracket (6) + Salary percentile (6) ── */
+.v2-intelligence__tax {
+    grid-column: span 6;
+}
+
+.v2-intelligence__salary {
+    grid-column: span 6;
+}
+
+/* ── Tablet (8-col grid) ── */
+@media (max-width: 1024px) {
+    .v2-intelligence__ticker {
+        grid-column: span 8;
+    }
+
+    .v2-intelligence__tax {
+        grid-column: span 4;
+    }
+
+    .v2-intelligence__salary {
+        grid-column: span 4;
+    }
+}
+
+/* ── Mobile — single column ── */
+@media (max-width: 767px) {
+    .v2-intelligence__ticker,
+    .v2-intelligence__tax,
+    .v2-intelligence__salary {
+        grid-column: span 1;
+    }
+}

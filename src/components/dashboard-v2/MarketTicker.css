@@ -1,0 +1,85 @@
+/* ============================================================
+   MarketTicker — seamless CSS marquee
+   ============================================================ */
+
+.v2-ticker__title {
+    display: block;
+    font-size: var(--v2-text-sm);
+    font-weight: 600;
+    color: var(--v2-text-primary);
+    letter-spacing: 0.02em;
+    margin-bottom: var(--v2-space-3);
+}
+
+/* ── Viewport clips the sliding track ── */
+.v2-ticker__viewport {
+    overflow: hidden;
+    width: 100%;
+    mask-image: linear-gradient(
+        to right,
+        transparent 0%,
+        black 6%,
+        black 94%,
+        transparent 100%
+    );
+    -webkit-mask-image: linear-gradient(
+        to right,
+        transparent 0%,
+        black 6%,
+        black 94%,
+        transparent 100%
+    );
+}
+
+/* ── Sliding track ── */
+.v2-ticker__track {
+    display: flex;
+    gap: var(--v2-space-8);
+    width: max-content;
+    animation: v2-ticker-scroll 30s linear infinite;
+}
+
+/* Pause on hover for accessibility */
+.v2-ticker__viewport:hover .v2-ticker__track,
+.v2-ticker__viewport:focus-within .v2-ticker__track {
+    animation-play-state: paused;
+}
+
+@keyframes v2-ticker-scroll {
+    0%   { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+}
+
+/* ── Individual ticker item ── */
+.v2-ticker__item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--v2-space-2);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.v2-ticker__symbol {
+    font-size: var(--v2-text-xs);
+    font-weight: 600;
+    color: var(--v2-text-primary);
+}
+
+.v2-ticker__value {
+    font-size: var(--v2-text-xs);
+    color: var(--v2-text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.v2-ticker__change {
+    font-size: var(--v2-text-xs);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ── Prefers reduced motion — stop animation ── */
+@media (prefers-reduced-motion: reduce) {
+    .v2-ticker__track {
+        animation: none;
+    }
+}

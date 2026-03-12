@@ -1,5 +1,6 @@
+'use client';
 // ============================================================
-//  QuickReplies.tsx — Chip button row for quick replies
+//  QuickReplies.tsx — Resonant Stark chip buttons
 // ============================================================
 
 interface Props {
@@ -10,12 +11,12 @@ interface Props {
 
 export function QuickReplies({ options, onSelect, disabled }: Props) {
     return (
-        <div className="quick-replies" role="group" aria-label="Quick reply options">
+        <div className="intake-chips" role="group" aria-label="Quick reply options">
             {options.map(opt => (
                 <button
                     key={opt}
                     type="button"
-                    className="quick-chip"
+                    className="intake-chip"
                     disabled={disabled}
                     aria-label={`Choose quick reply: ${opt}`}
                     onClick={() => onSelect(opt)}

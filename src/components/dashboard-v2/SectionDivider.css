@@ -1,0 +1,93 @@
+/* ============================================================
+   SectionDivider — visual separator between domain sections
+   ============================================================ */
+
+.v2-section-divider {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: var(--v2-space-5);
+    padding: var(--v2-space-8) 0 var(--v2-space-5);
+    /* Offset for fixed header scroll-to  */
+    scroll-margin-top: calc(var(--v2-header-height) + var(--v2-space-4));
+    position: relative;
+}
+
+/* Full-width background band — subtle tinted stripe */
+.v2-section-divider::before {
+    content: '';
+    position: absolute;
+    inset: 0 calc(-1 * var(--v2-space-6));
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        color-mix(in srgb, var(--v2-accent-teal) 4%, transparent) 30%,
+        color-mix(in srgb, var(--v2-accent-teal) 4%, transparent) 70%,
+        transparent 100%
+    );
+    border-radius: var(--v2-radius-md);
+    pointer-events: none;
+}
+
+/* Accent dot before the text content */
+.v2-section-divider__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--v2-accent-teal);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--v2-accent-teal) 50%, transparent);
+    flex-shrink: 0;
+}
+
+.v2-section-divider__line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        var(--v2-surface-border) 15%,
+        var(--v2-accent-teal) 50%,
+        var(--v2-surface-border) 85%,
+        transparent 100%
+    );
+    opacity: 0.5;
+}
+
+.v2-section-divider__content {
+    flex-shrink: 0;
+    text-align: right;
+}
+
+.v2-section-divider__title {
+    font-family: var(--v2-font-display);
+    font-size: var(--v2-text-base);
+    font-weight: 700;
+    color: var(--v2-text-primary);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin: 0;
+    line-height: 1.2;
+}
+
+.v2-section-divider__subtitle {
+    font-size: var(--v2-text-xs);
+    color: var(--v2-text-muted);
+    margin: var(--v2-space-1) 0 0;
+    line-height: 1;
+}
+
+/* ── First divider: less top padding ── */
+.v2-section-divider:first-child {
+    padding-top: var(--v2-space-2);
+}
+
+/* ── Mobile ── */
+@media (max-width: 767px) {
+    .v2-section-divider {
+        padding: var(--v2-space-6) 0 var(--v2-space-3);
+    }
+
+    .v2-section-divider::before {
+        inset: 0 calc(-1 * var(--v2-space-4));
+    }
+}

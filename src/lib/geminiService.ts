@@ -1,11 +1,12 @@
+'use client';
 // ============================================================
 //  geminiService.ts — Frontend client for the Gemini chat proxy
 //  Calls POST /api/chat and falls back to template on failure
 // ============================================================
 
 import type { UserProfile, StepId, ChatMessage } from './types';
+import { buildApiUrl, logApiError, logApiHttpError } from './apiConfig';
 
-const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? 'http://localhost:3001';
 const INTAKE_TIMEOUT_MS = 8000;
 const FREEFORM_TIMEOUT_MS = 15000; // Tools may need more time
 
@@ -30,7 +31,7 @@ export async function generateAIResponse(
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), INTAKE_TIMEOUT_MS);
 
-        const res = await fetch(`${API_BASE}/api/chat`, {
+        const res = await fetch(buildApiUrl('/api/chat'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             signal: controller.signal,
@@ -48,9 +49,13 @@ export async function generateAIResponse(
         });
 
         clearTimeout(timer);
-        if (!res.ok) return { message: templateMessage, source: 'template' };
+        if (!res.ok) {
+            logApiHttpError('POST /api/chat (intake)', res);
+            return { message: templateMessage, source: 'template' };
+        }
         return await res.json();
-    } catch {
+    } catch (err) {
+        logApiError('POST /api/chat (intake)', err);
         return { message: templateMessage, source: 'template' };
     }
 }
@@ -68,7 +73,7 @@ export async function generateFreeformResponse(
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), FREEFORM_TIMEOUT_MS);
 
-        const res = await fetch(`${API_BASE}/api/chat`, {
+        const res = await fetch(buildApiUrl('/api/chat'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             signal: controller.signal,
@@ -85,13 +90,15 @@ export async function generateFreeformResponse(
 
         clearTimeout(timer);
         if (!res.ok) {
+            logApiHttpError('POST /api/chat (freeform)', res);
             return {
                 message: 'I had trouble connecting. Please try again in a moment!',
                 source: 'template',
             };
         }
         return await res.json();
-    } catch {
+    } catch (err) {
+        logApiError('POST /api/chat (freeform)', err);
         return {
             message: 'I\'m having trouble reaching my data sources right now. Try asking again!',
             source: 'template',

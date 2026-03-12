@@ -1,0 +1,95 @@
+/* ============================================================
+   NetWorthHero — hero metric card styles
+   ============================================================ */
+
+.v2-net-worth-hero {
+    display: flex;
+    flex-direction: column;
+    gap: var(--v2-space-4);
+    min-height: 260px;
+}
+
+/* ── Text area ── */
+.v2-net-worth-hero__content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--v2-space-2);
+}
+
+.v2-net-worth-hero__label {
+    font-size: var(--v2-text-xs);
+    font-weight: 500;
+    color: var(--v2-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.v2-net-worth-hero__value-row {
+    display: flex;
+    align-items: baseline;
+    gap: var(--v2-space-4);
+    flex-wrap: wrap;
+}
+
+.v2-net-worth-hero__value {
+    font-size: var(--v2-text-4xl);
+    font-weight: 700;
+    color: var(--v2-text-primary);
+    letter-spacing: -0.03em;
+    line-height: var(--v2-lh-4xl);
+}
+
+.v2-net-worth-hero__delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: var(--v2-text-sm);
+    font-weight: 500;
+}
+
+.v2-net-worth-hero__delta--up {
+    color: var(--v2-accent-teal);
+}
+
+.v2-net-worth-hero__delta--down {
+    color: var(--v2-accent-rose);
+}
+
+.v2-net-worth-hero__delta--neutral {
+    color: var(--v2-text-muted);
+}
+
+.v2-net-worth-hero__subtitle {
+    font-size: var(--v2-text-xs);
+    color: var(--v2-text-muted);
+}
+
+/* ── Chart area ── */
+.v2-net-worth-hero__chart {
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+    min-height: 80px;
+}
+
+.v2-net-worth-hero__chart-placeholder {
+    width: 100%;
+    height: 80px;
+    position: relative;
+}
+
+.v2-net-worth-hero__placeholder-svg {
+    width: 100%;
+    height: 100%;
+}
+
+/* ── Responsive ── */
+@media (max-width: 767px) {
+    .v2-net-worth-hero {
+        min-height: 200px;
+    }
+
+    .v2-net-worth-hero__value {
+        font-size: var(--v2-text-3xl);
+    }
+}

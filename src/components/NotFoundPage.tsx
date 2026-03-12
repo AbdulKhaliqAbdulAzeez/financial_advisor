@@ -2,11 +2,12 @@
 //  NotFoundPage.tsx — 404 catch-all route
 // ============================================================
 
-import { useNavigate } from 'react-router-dom';
+'use client';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '../contexts/AuthContext';
 
 export function NotFoundPage() {
-    const navigate = useNavigate();
+    const router = useRouter();
     const { isAuthenticated } = useAuth();
 
     return (
@@ -37,14 +38,14 @@ export function NotFoundPage() {
                 <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
                     <button
                         className="hero-cta-primary"
-                        onClick={() => navigate('/')}
+                        onClick={() => router.push('/')}
                     >
                         🏠 Go Home
                     </button>
                     {isAuthenticated && (
                         <button
                             className="hero-cta-secondary"
-                            onClick={() => navigate('/dashboard')}
+                            onClick={() => router.push('/dashboard')}
                         >
                             📊 My Dashboard
                         </button>

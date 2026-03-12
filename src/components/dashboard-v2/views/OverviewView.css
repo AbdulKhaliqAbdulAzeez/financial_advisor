@@ -1,0 +1,61 @@
+/* ============================================================
+   OverviewView — grid placement overrides for the overview
+   widgets. The parent Shell provides the 12-column grid;
+   these rules handle column spans and mobile stacking.
+   ============================================================ */
+
+.v2-overview {
+    display: contents;
+}
+
+/* ── Row 0 — profile identity strip ── */
+.v2-overview__profile-bar {
+    grid-column: 1 / -1;
+}
+
+/* ── Row 1 ── */
+.v2-overview__net-worth {
+    grid-column: span 8;
+}
+
+.v2-overview__health {
+    grid-column: span 4;
+}
+
+/* ── Row 2 — four KPI cards ── */
+.v2-overview__kpi {
+    grid-column: span 3;
+}
+
+/* ── Row 3 — AI Advisor CTA ── */
+.v2-overview__cta {
+    grid-column: 1 / -1;
+}
+
+/* ── Tablet (8-col grid) ── */
+@media (max-width: 1024px) {
+    .v2-overview__net-worth {
+        grid-column: span 5;
+    }
+
+    .v2-overview__health {
+        grid-column: span 3;
+    }
+
+    .v2-overview__kpi {
+        grid-column: span 4;
+    }
+}
+
+/* ── Mobile — single column ── */
+@media (max-width: 767px) {
+    .v2-overview__net-worth,
+    .v2-overview__health,
+    .v2-overview__kpi {
+        grid-column: span 1;
+    }
+
+    .v2-overview__profile-bar {
+        grid-column: 1 / -1;
+    }
+}

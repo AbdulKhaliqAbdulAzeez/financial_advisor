@@ -1,34 +1,44 @@
+'use client';
 // ============================================================
 //  PostIntakeChat.tsx — Freeform AI Chat (Post-Intake)
 //  Full-featured chat with Gemini + MCP tool access.
-//  User can ask any financial question after completing intake.
+//  Themed to match the V2 Resonant Stark dashboard.
 // ============================================================
 
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import type { UserProfile, ChatMessage } from '../lib/types';
+import { useRouter, usePathname } from 'next/navigation';
+import type { ChatMessage } from '../lib/types';
 import { generateFreeformResponse, type ChatResponse } from '../lib/geminiService';
 import { MessageBubble } from './chat/MessageBubble';
 import { TypingIndicator } from './chat/TypingIndicator';
+import { useProfile } from '../contexts/ProfileContext';
+import { useAuth } from '../contexts/AuthContext';
+import './ChatIntake.css';
+import './PostIntakeChat.css';
 
-interface Props {
-    profile: UserProfile;
-}
+// Props removed — PostIntakeChat now consumes ProfileContext directly
 
 const SUGGESTED_QUESTIONS = [
-    '🏠 Should I rent or buy in my city?',
-    '💰 What mortgage can I afford?',
-    '📊 How does my salary compare to market rate?',
-    '💳 Should I pay off debt or invest?',
-    '📈 What\'s happening in the stock market?',
-    '🏥 How much will health insurance cost me?',
-    '📚 Where should I start learning about investing?',
-    '💵 How much tax will I pay in my state?',
+    'Should I rent or buy in my city?',
+    'What mortgage can I afford?',
+    'How does my salary compare to market rate?',
+    'Should I pay off debt or invest first?',
+    "What's happening in the stock market?",
+    'How much will health insurance cost me?',
+    'Where should I start learning about investing?',
+    'How much tax will I owe this year?',
 ];
 
-export function PostIntakeChat({ profile }: Props) {
-    const navigate = useNavigate();
-    const location = useLocation();
+export function PostIntakeChat() {
+    const { profile: profileOrNull } = useProfile();
+    // Profile is guaranteed non-null by the chat page guard
+    const profile = profileOrNull!;
+    const router = useRouter();
+    const pathname = usePathname();
+    const { user } = useAuth();
+    const avatarText = user?.name
+        ? user.name.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)
+        : (user?.email?.[0] ?? '?').toUpperCase();
     const [messages, setMessages] = useState<ChatMessage[]>([
         {
             id: 'welcome',
@@ -42,13 +52,13 @@ export function PostIntakeChat({ profile }: Props) {
     /** true when the last AI response came from the fallback template (Gemini unreachable) */
     const [aiFallback, setAiFallback] = useState(false);
 
-    // Pre-fill input from navigation state (e.g. from Dashboard MarketBanner badges)
     useEffect(() => {
-        const prefill = (location.state as { prefill?: string } | null)?.prefill;
+        const prefill = sessionStorage.getItem('chat_prefill');
         if (prefill) {
+            sessionStorage.removeItem('chat_prefill');
             setInput(prefill);
             // Clear the state so a refresh doesn't re-prefill
-            window.history.replaceState({}, '', location.pathname);
+            window.history.replaceState({}, '', pathname);
         }
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -91,15 +101,15 @@ export function PostIntakeChat({ profile }: Props) {
 
     // Tool name → friendly label
     const toolLabels: Record<string, string> = useMemo(() => ({
-        get_market_news: '📰 Market News',
-        get_market_data: '📊 Market Data',
-        get_housing_prices: '🏠 Housing Prices',
-        calculate_taxes: '💵 Tax Calculator',
-        get_mortgage_rates: '🏦 Mortgage Rates',
-        get_insurance_quotes: '🏥 Insurance Quotes',
-        get_job_market_data: '💼 Job Market Data',
-        analyze_rent_vs_buy: '🏠 Rent vs Buy',
-        get_learning_resources: '📚 Learning Resources',
+        get_market_news:      'Market News',
+        get_market_data:      'Market Data',
+        get_housing_prices:   'Housing Prices',
+        calculate_taxes:      'Tax Calculator',
+        get_mortgage_rates:   'Mortgage Rates',
+        get_insurance_quotes: 'Insurance Quotes',
+        get_job_market_data:  'Job Market Data',
+        analyze_rent_vs_buy:  'Rent vs Buy',
+        get_learning_resources: 'Learning Resources',
     }), []);
 
     const handleSend = useCallback(async (text?: string) => {
@@ -147,46 +157,63 @@ export function PostIntakeChat({ profile }: Props) {
     };
 
     return (
-        <>
-            <div className="app-bg">
-                <div className="blob blob-teal" /><div className="blob blob-purple" /><div className="blob blob-mid" />
+        <div className="pc-shell">
+            {/* Ambient gradient blobs */}
+            <div className="pc-ambient" aria-hidden="true">
+                <div className="pc-blob pc-blob--teal" />
+                <div className="pc-blob pc-blob--purple" />
             </div>
-            <div className="app-shell">
-                <header className="topbar">
-                    <div className="topbar-brand">
-                        <div className="topbar-logo">
-                            <img src="/logo.png" alt="Wealthwise AI" />
-                        </div>
-                        <span className="topbar-name">Wealth<span>wise</span> AI</span>
-                    </div>
-                    <div style={{ display: 'flex', gap: 10 }}>
-                        <button className="topbar-badge dash-back-btn" onClick={() => navigate('/dashboard')}>📊 Dashboard</button>
-                        <button className="topbar-badge dash-back-btn" onClick={() => navigate('/intake')}>↩ Redo Intake</button>
-                    </div>
-                </header>
 
-                <div className="chat-window" style={{ maxWidth: 800, margin: '0 auto', flex: 1, display: 'flex', flexDirection: 'column' }}>
-                    <div className="chat-header">
-                        <div className="chat-avatar">🤖</div>
-                        <div className="chat-header-info">
-                            <h3>Wealthwise AI — Ask Me Anything</h3>
-                            <span>Powered by Gemini + 9 MCP financial tools</span>
-                        </div>
-                    </div>
+            {/* Top bar */}
+            <div className="pc-topbar">
+                <button
+                    type="button"
+                    className="pc-topbar__back"
+                    onClick={() => router.push('/dashboard')}
+                    aria-label="Back to dashboard"
+                >
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                        <path d="M9 2L4 7l5 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    Dashboard
+                </button>
+
+                <span className="pc-topbar__title">AI Financial Advisor</span>
+
+                <button
+                    type="button"
+                    className="pc-topbar__avatar"
+                    onClick={() => router.push('/account')}
+                    aria-label="Go to account"
+                    title="Account"
+                >
+                    {avatarText}
+                </button>
+            </div>
+
+            {/* Body */}
+            <div className="pc-body">
+                <div className="pc-inner">
+                    {/* AI unavailable banner */}
                     {aiFallback && (
-                        <div style={{
-                            display: 'flex', alignItems: 'center', gap: 10,
-                            padding: '8px 14px', borderRadius: 8, margin: '0 0 8px',
-                            background: 'rgba(251,146,60,0.12)', border: '1px solid rgba(251,146,60,0.35)',
-                            fontSize: 13, color: '#fb923c',
-                        }}>
-                            <span>⚠️</span>
-                            <span style={{ flex: 1 }}><strong>AI unavailable</strong> — responses are coming from a built-in fallback. Make sure the server is running (<code>npm run dev:all</code>) and your <code>GEMINI_API_KEY</code> is set.</span>
-                            <button onClick={() => setAiFallback(false)} style={{ background: 'none', border: 'none', color: '#fb923c', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}>×</button>
+                        <div className="pc-fallback" role="alert">
+                            <p>
+                                <strong>AI unavailable</strong> — responses are from a built-in fallback.
+                                Ensure the server is running and your <code>GEMINI_API_KEY</code> is set.
+                            </p>
+                            <button
+                                type="button"
+                                className="pc-fallback__close"
+                                onClick={() => setAiFallback(false)}
+                                aria-label="Dismiss warning"
+                            >
+                                ×
+                            </button>
                         </div>
                     )}
 
-                    <div className="chat-messages" ref={scrollRef}>
+                    {/* Messages */}
+                    <div className="pc-messages" ref={scrollRef} aria-live="polite" aria-label="Chat messages">
                         {messages.map(msg => (
                             <MessageBubble
                                 key={msg.id}
@@ -197,24 +224,25 @@ export function PostIntakeChat({ profile }: Props) {
                             />
                         ))}
 
-                        {/* Tool badges (shown after AI response) */}
+                        {/* Tool-use badges */}
                         {lastToolsUsed.length > 0 && !isTyping && (
-                            <div className="tool-badges">
+                            <div className="pc-tools" aria-label="Tools used">
                                 {lastToolsUsed.map((tool, i) => (
-                                    <span key={i} className="tool-badge">{toolLabels[tool] || tool}</span>
+                                    <span key={i} className="pc-tool-badge">{toolLabels[tool] || tool}</span>
                                 ))}
                             </div>
                         )}
 
-                        {/* Suggested questions (shown on first message) */}
+                        {/* Suggested questions — shown only on the welcome message */}
                         {messages.length === 1 && !isTyping && (
-                            <div className="suggested-questions">
-                                <p className="suggested-label">Try asking:</p>
-                                <div className="suggested-grid">
+                            <div className="pc-suggestions">
+                                <p className="pc-suggestions__label">Try asking</p>
+                                <div className="pc-suggestions__grid">
                                     {SUGGESTED_QUESTIONS.map((q, i) => (
                                         <button
                                             key={i}
-                                            className="suggested-chip"
+                                            type="button"
+                                            className="pc-suggestion-chip"
                                             onClick={() => handleSend(q)}
                                         >
                                             {q}
@@ -224,32 +252,36 @@ export function PostIntakeChat({ profile }: Props) {
                             </div>
                         )}
 
-                        {isTyping && (
-                            <TypingIndicator />
-                        )}
+                        {isTyping && <TypingIndicator />}
                     </div>
 
-                    <div className="chat-input-area">
+                    {/* Input area */}
+                    <div className="pc-input-area">
                         <textarea
                             ref={inputRef}
-                            className="chat-textarea"
-                            placeholder="Ask me about mortgages, taxes, investing, career salaries..."
+                            className="pc-textarea"
+                            placeholder="Ask me about mortgages, taxes, investing, salary benchmarks…"
                             value={input}
                             onChange={e => setInput(e.target.value)}
                             onKeyDown={handleKeyDown}
                             rows={1}
                             disabled={isTyping}
+                            aria-label="Message input"
                         />
                         <button
-                            className="send-btn"
+                            type="button"
+                            className="pc-send-btn"
                             disabled={!input.trim() || isTyping}
                             onClick={() => handleSend()}
+                            aria-label="Send message"
                         >
-                            ▲
+                            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                                <path d="M9 14V4M4 9l5-5 5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
                         </button>
                     </div>
                 </div>
             </div>
-        </>
+        </div>
     );
 }

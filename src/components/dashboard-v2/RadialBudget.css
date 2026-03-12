@@ -1,0 +1,112 @@
+/* ============================================================
+   RadialBudget — horizontal proportional bar chart.
+   Replaces the misleading concentric-ring design with honest
+   bars: bar width = category value / total budget.
+   ============================================================ */
+
+/* ── Card header ── */
+.v2-radial-budget {
+    display: flex;
+    flex-direction: column;
+    gap: var(--v2-space-4);
+}
+
+.v2-radial-budget__header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--v2-space-3);
+}
+
+.v2-radial-budget__title {
+    font-size: var(--v2-text-xs);
+    font-weight: 500;
+    color: var(--v2-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.v2-radial-budget__total {
+    font-size: var(--v2-text-base);
+    font-weight: 700;
+    color: var(--v2-text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ── Bar list ── */
+.v2-budget-bar__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--v2-space-3);
+}
+
+/* ── Individual row ── */
+.v2-budget-bar__row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--v2-space-1);
+}
+
+/* ── Meta row: dot + name + value + pct ── */
+.v2-budget-bar__meta {
+    display: flex;
+    align-items: center;
+    gap: var(--v2-space-2);
+    font-size: var(--v2-text-xs);
+    line-height: var(--v2-lh-xs);
+}
+
+.v2-budget-bar__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.v2-budget-bar__name {
+    flex: 1;
+    color: var(--v2-text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.v2-budget-bar__value {
+    font-weight: 600;
+    color: var(--v2-text-primary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.v2-budget-bar__pct {
+    min-width: 36px;
+    text-align: right;
+    color: var(--v2-text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* ── Proportional bar ── */
+.v2-budget-bar__track {
+    width: 100%;
+    height: 5px;
+    background: var(--v2-surface-2);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.v2-budget-bar__fill {
+    height: 100%;
+    border-radius: 3px;
+}
+
+/* ── Responsive: compact on very small screens ── */
+@media (max-width: 480px) {
+    .v2-budget-bar__list {
+        gap: var(--v2-space-2);
+    }
+
+    .v2-budget-bar__track {
+        height: 4px;
+    }
+}
