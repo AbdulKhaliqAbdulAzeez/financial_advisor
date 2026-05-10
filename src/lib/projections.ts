@@ -5,7 +5,7 @@
 // ============================================================
 
 import type { UserProfile } from './types';
-import { getCOLMultiplier, getEffectiveCityData, lookupCity } from './cityData';
+import { getCOLMultiplier } from './cityData';
 
 // ---- Types ----
 

@@ -1,0 +1,46 @@
+- generic [ref=e1]:
+  - main [ref=e2]:
+    - generic [ref=e14]:
+      - region "Build a financial plan you can actually use." [ref=e15]:
+        - generic [ref=e18]:
+          - paragraph [ref=e20]: AI Financial Advisor
+          - heading "Build a financial plan you can actually use." [level=1] [ref=e21]
+          - paragraph [ref=e22]: Wealthwise AI turns your profile into projections, action steps, live data checks, and an advisor chat that can explain every tradeoff.
+          - generic [ref=e23]:
+            - button "Ask the advisor" [ref=e24] [cursor=pointer]
+            - button "Reset Plan" [active] [ref=e25] [cursor=pointer]
+          - generic "Advisor capabilities" [ref=e26]:
+            - generic [ref=e27]: Live market data
+            - generic [ref=e28]: Tax and housing tools
+            - generic [ref=e29]: Personal projections
+      - dialog "Reset your plan?" [ref=e30]:
+        - generic [ref=e31]:
+          - heading "Reset your plan?" [level=2] [ref=e32]
+          - paragraph [ref=e33]: This clears your saved financial profile and restarts the planning flow.
+          - generic [ref=e34]:
+            - button "Cancel" [ref=e35] [cursor=pointer]
+            - button "Reset Plan" [ref=e36] [cursor=pointer]
+      - generic [ref=e38]:
+        - generic "Chat messages" [ref=e39]:
+          - generic [ref=e40]:
+            - img [ref=e42]
+            - generic [ref=e48]: Welcome back! 💎 I've got your full financial profile loaded and I have access to live market data, housing prices, tax calculators, and more. Ask me anything about your finances — I'm here to help!
+          - generic [ref=e49]:
+            - paragraph [ref=e50]: Try asking
+            - generic [ref=e51]:
+              - button "Should I rent or buy in my city?" [ref=e52] [cursor=pointer]
+              - button "What mortgage can I afford?" [ref=e53] [cursor=pointer]
+              - button "How does my salary compare to market rate?" [ref=e54] [cursor=pointer]
+              - button "Should I pay off debt or invest first?" [ref=e55] [cursor=pointer]
+              - button "What's happening in the stock market?" [ref=e56] [cursor=pointer]
+              - button "How much will health insurance cost me?" [ref=e57] [cursor=pointer]
+              - button "Where should I start learning about investing?" [ref=e58] [cursor=pointer]
+              - button "How much tax will I owe this year?" [ref=e59] [cursor=pointer]
+        - generic [ref=e60]:
+          - textbox "Message input" [ref=e61]:
+            - /placeholder: Ask me about mortgages, taxes, investing, salary benchmarks…
+          - button "Send message" [disabled] [ref=e62]:
+            - img [ref=e63]
+  - button "Open Next.js Dev Tools" [ref=e9] [cursor=pointer]:
+    - img [ref=e10]
+  - alert [ref=e13]

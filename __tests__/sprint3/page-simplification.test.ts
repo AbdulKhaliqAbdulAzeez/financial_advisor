@@ -2,7 +2,7 @@
 //  Sprint 3 — Page Simplification Tests
 //  Verify page files are thin wrappers that do NOT prop-drill
 //  profile/auth data into components. Components should consume
-//  context directly via useProfile() / useAuth().
+//  context directly via useProfile().
 // ============================================================
 
 import { describe, it, expect } from 'vitest';
@@ -16,17 +16,8 @@ function readSource(relPath: string): string {
 }
 
 describe('Sprint 3 — Page simplification (no prop-drilling)', () => {
-  it('Dashboard page is a thin wrapper without passing profile/onReset/onLogout props', () => {
-    const src = readSource('app/(protected)/dashboard/page.tsx');
-    // Should render a component with no prop assignments
-    expect(src).toMatch(/<(Dashboard|DashboardClient)\s*\/>/);
-    expect(src).not.toMatch(/profile=/);
-    expect(src).not.toMatch(/onReset=/);
-    expect(src).not.toMatch(/onLogout=/);
-  });
-
   it('Intake page is a thin wrapper without passing onComplete/onLogout/userId props', () => {
-    const src = readSource('app/(protected)/intake/page.tsx');
+    const src = readSource('app/(chat)/intake/page.tsx');
     expect(src).toMatch(/<(ChatIntake|IntakeClient)\s*\/>/);
     expect(src).not.toMatch(/onComplete=/);
     expect(src).not.toMatch(/onLogout=/);
@@ -34,7 +25,7 @@ describe('Sprint 3 — Page simplification (no prop-drilling)', () => {
   });
 
   it('Chat page is a thin wrapper without passing profile prop', () => {
-    const src = readSource('app/(protected)/chat/page.tsx');
+    const src = readSource('app/(chat)/chat/page.tsx');
     expect(src).toMatch(/<(PostIntakeChat|ChatClient)\s*\/>/);
     expect(src).not.toMatch(/profile=/);
   });

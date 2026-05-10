@@ -227,7 +227,22 @@ export interface ChatMessage {
     quickReplies?: string[];
     /** 'gemini' = real AI response, 'template' = server-side fallback */
     source?: 'gemini' | 'template';
+    visualization?: ChatVisualization;
+    visualizations?: ChatVisualization[];
 }
+
+export interface ChatVisualization {
+    type: ChatVisualizationType;
+}
+
+export type ChatVisualizationType =
+    | 'health-score'
+    | 'net-worth'
+    | 'cash-flow'
+    | 'fire-gauge'
+    | 'budget'
+    | 'timeline'
+    | 'debt';
 
 export type StepId =
     // Personal Info
@@ -237,38 +252,64 @@ export type StepId =
     | 'location_move_intent'
     | 'location_destination'
     | 'relationship_status'
+    | 'relationship_finance_merge'
+    | 'relationship_marriage_timeline'
     | 'relationship_partner_income'
+    | 'relationship_partner_debt'
     | 'family_planning'
     | 'family_dependents_count'
+    | 'family_childcare'
     | 'family_support'
     // Career & Income
+    | 'career_college'
+    | 'career_grad_school'
     | 'career_field'
     | 'career_salary_confirm'
     | 'career_salary_custom'
     | 'salary_growth'
+    | 'career_trajectory'
+    | 'career_company_type'
+    | 'career_remote'
     | 'career_layoff_risk'
+    | 'career_industry_volatility'
     | 'career_unemployment_buffer'
     | 'side_income'
     | 'employer_401k'
+    | 'employer_benefits'
     | 'health_insurance'
     // Lifestyle & Expenses
     | 'lifestyle_housing'
+    | 'homeownership_goals'
     | 'housing_monthly_amount'
+    | 'housing_utilities'
+    | 'housing_move_risk'
     | 'lifestyle_transport'
     | 'transport_vehicle_payment'
     | 'transport_running_costs'
+    | 'transport_lease_details'
+    | 'transport_replacement_cycle'
     | 'lifestyle_food'
     | 'hobbies'
+    | 'conveniences'
+    | 'spending_awareness'
+    | 'spending_budgeting_style'
+    | 'spending_dining_frequency'
     | 'spending_subscription_amount'
+    | 'spending_impulse_frequency'
     | 'spending_irregular_costs'
     // Debt & Savings
     | 'lifestyle_debt'
     | 'debt_breakdown'
+    | 'debt_payments'
     | 'debt_account_details'
     | 'investments_savings'
     | 'existing_accounts'
     | 'investments_risk'
+    | 'wealth_tax_strategy'
+    | 'wealth_liquidity_pref'
+    | 'wealth_auto_invest'
     // Goals & Wrap-up
     | 'short_term_goals'
+    | 'financial_literacy'
     | 'safety_net'
     | 'done';

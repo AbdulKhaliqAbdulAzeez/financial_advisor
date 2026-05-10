@@ -52,7 +52,7 @@ const WORD_TO_NUM: Record<string, number> = {
  * e.g. "twenty two" → "22", "thirty thousand" → "30000"
  */
 export function wordToNumber(input: string): string {
-    let text = input.toLowerCase();
+    const text = input.toLowerCase();
     let result = 0;
     let current = 0;
     let found = false;

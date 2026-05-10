@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenAI } from '@google/genai';
 import { toolDeclarations, executeTool } from '@/server/tools';
 import { checkRateLimit } from '@/server/lib/rateLimit';
+import type { ChatVisualization } from '@/lib/types';
 
 const MODEL = 'gemini-2.5-flash-lite';
 const MAX_TOOL_ROUNDS = 3;
@@ -41,6 +42,8 @@ You have access to real-time financial tools that you SHOULD use when relevant:
 - **get_job_market_data**: Salary ranges and job outlook for any career
 - **analyze_rent_vs_buy**: Full rent-vs-buy breakeven analysis
 - **get_learning_resources**: Curated financial education content
+- **show_visualization**: Show a chart in chat (health-score, net-worth, cash-flow, fire-gauge, budget, timeline, debt)
+- **show_financial_summary**: Show the best high-level financial summary chart
 
 RULES:
 1. USE your tools when the user asks about topics they cover. Don't guess — fetch real data.
@@ -52,7 +55,10 @@ RULES:
 7. Use 1–2 emojis per response. Be warm but professional.
 8. If a tool returns simulated data, you can mention the numbers are estimates.
 9. If the user asks something outside your tools, answer from your knowledge.
-10. Respond ONLY with the message text. No metadata, no JSON wrapping.`;
+10. Use show_visualization when the user asks about a specific metric that maps to a chart: overall status → health-score, retirement wealth/net worth → net-worth, income/spending flow → cash-flow, FIRE/financial independence → fire-gauge, budget/expenses → budget, goals/milestones → timeline, debt payoff → debt.
+11. Use show_financial_summary when the user asks for a summary, recap, dashboard-style overview, or "how am I doing?"
+12. If you need more information, ask one concise follow-up question. When reasonable, phrase answer choices clearly, but do not invent precise dollar amounts as choices unless they come from the user's profile or a tool result.
+13. Respond ONLY with the message text. No metadata, no JSON wrapping.`;
 
 let ai: GoogleGenAI | null = null;
 
@@ -129,7 +135,7 @@ export async function POST(request: NextRequest) {
             parts: [{ text: msg.text }],
         }));
 
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+         
         const config: any = {
             systemInstruction: systemPrompt,
         };
@@ -137,7 +143,7 @@ export async function POST(request: NextRequest) {
             config.tools = [{ functionDeclarations: toolDeclarations }];
         }
 
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+         
         const contents: any[] = [
             ...chatHistory,
             { role: 'user' as const, parts: [{ text: contextPrompt }] },
@@ -151,6 +157,8 @@ export async function POST(request: NextRequest) {
         });
 
         const toolsUsed: string[] = [];
+        let visualization: ChatVisualization | undefined;
+        let visualizations: ChatVisualization[] | undefined;
         let rounds = 0;
 
         while (response.functionCalls && response.functionCalls.length > 0 && rounds < MAX_TOOL_ROUNDS) {
@@ -160,6 +168,21 @@ export async function POST(request: NextRequest) {
 
             const result = await executeTool(functionCall.name!, functionCall.args as Record<string, unknown> || {});
             toolsUsed.push(functionCall.name!);
+            if (
+                result.visualization
+                && typeof result.visualization === 'object'
+                && 'type' in result.visualization
+            ) {
+                visualization = result.visualization as ChatVisualization;
+            }
+            if (Array.isArray(result.visualizations)) {
+                visualizations = result.visualizations.filter((item): item is ChatVisualization => (
+                    !!item
+                    && typeof item === 'object'
+                    && 'type' in item
+                    && typeof (item as { type?: unknown }).type === 'string'
+                ));
+            }
 
             contents.push(response.candidates![0].content!);
             contents.push({
@@ -191,6 +214,9 @@ export async function POST(request: NextRequest) {
             message: text,
             source: 'gemini',
             toolsUsed: toolsUsed.length > 0 ? toolsUsed : undefined,
+            visualization: visualizations && visualizations.length > 0 ? undefined : visualization,
+            visualizations: visualizations && visualizations.length > 0 ? visualizations : undefined,
+            quickReplies: isFreeform ? inferQuickReplies(text) : undefined,
         });
     } catch (err: unknown) {
         const message = err instanceof Error ? err.message : String(err);
@@ -200,6 +226,56 @@ export async function POST(request: NextRequest) {
             source: 'template',
         });
     }
+}
+
+export function inferQuickReplies(text: string): string[] | undefined {
+    const normalized = text.toLowerCase();
+    const asksQuestion = normalized.includes('?')
+        || normalized.includes('please tell me')
+        || normalized.includes('could you tell me')
+        || normalized.includes('i need')
+        || normalized.includes('choose');
+
+    if (!asksQuestion) return undefined;
+
+    let options: string[] = [];
+
+    if (
+        normalized.includes('rent') && (
+            normalized.includes('buy')
+            || normalized.includes('purchase price')
+            || normalized.includes('home price')
+            || normalized.includes('how long')
+        )
+    ) {
+        options = ['Use my current rent', 'I know the purchase price', 'Estimate it for my city'];
+    } else if (
+        normalized.includes('mortgage')
+        || normalized.includes('down payment')
+        || normalized.includes('home price')
+        || normalized.includes('house')
+    ) {
+        options = ['Use 20% down', 'Use 10% down', 'I have a target home price'];
+    } else if (
+        normalized.includes('debt') && (
+            normalized.includes('invest')
+            || normalized.includes('pay off')
+            || normalized.includes('prioritize')
+        )
+    ) {
+        options = ['Prioritize debt payoff', 'Prioritize investing', 'Compare both'];
+    } else if (
+        normalized.includes('summary')
+        || normalized.includes('action')
+        || normalized.includes('next step')
+        || normalized.includes('how am i doing')
+        || normalized.includes('overall')
+    ) {
+        options = ['Show my next 3 actions', 'Explain my cash flow', 'Show my retirement outlook'];
+    }
+
+    const unique = Array.from(new Set(options.map(option => option.trim()).filter(Boolean))).slice(0, 3);
+    return unique.length > 0 ? unique : undefined;
 }
 
 function buildProfileSummary(profile?: Record<string, unknown>): string {

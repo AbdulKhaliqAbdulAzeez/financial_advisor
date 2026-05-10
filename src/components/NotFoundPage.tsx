@@ -4,11 +4,9 @@
 
 'use client';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '../contexts/AuthContext';
 
 export function NotFoundPage() {
     const router = useRouter();
-    const { isAuthenticated } = useAuth();
 
     return (
         <>
@@ -38,18 +36,10 @@ export function NotFoundPage() {
                 <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
                     <button
                         className="hero-cta-primary"
-                        onClick={() => router.push('/')}
+                        onClick={() => router.push('/chat')}
                     >
-                        🏠 Go Home
+                        Open Chat
                     </button>
-                    {isAuthenticated && (
-                        <button
-                            className="hero-cta-secondary"
-                            onClick={() => router.push('/dashboard')}
-                        >
-                            📊 My Dashboard
-                        </button>
-                    )}
                 </div>
             </div>
         </>

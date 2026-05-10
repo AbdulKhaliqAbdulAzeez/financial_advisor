@@ -1,0 +1,21 @@
+- generic [active] [ref=e1]:
+  - main [ref=e2]:
+    - generic [ref=e67]:
+      - heading "Something went wrong" [level=2] [ref=e68]
+      - paragraph [ref=e69]: An unexpected error occurred. This is not your fault — try again or return home.
+      - generic [ref=e70]: handleResetPlan is not defined
+      - generic [ref=e71]:
+        - button "Try again" [ref=e72] [cursor=pointer]: 🔄 Try Again
+        - button "🏠 Go Home" [ref=e73] [cursor=pointer]
+  - generic [ref=e59] [cursor=pointer]:
+    - button "Open Next.js Dev Tools" [ref=e60]:
+      - img [ref=e61]
+    - generic [ref=e74]:
+      - button "Open issues overlay" [ref=e75]:
+        - generic [ref=e76]:
+          - generic [ref=e77]: "0"
+          - generic [ref=e78]: "1"
+        - generic [ref=e79]: Issue
+      - button "Collapse issues badge" [ref=e80]:
+        - img [ref=e81]
+  - alert [ref=e64]

@@ -103,7 +103,7 @@ function calcFederalTax(income: number) {
     return Math.round(tax);
 }
 
-export async function handler({ annualIncome, state, filingStatus = 'single' }: { annualIncome?: number; state?: string; filingStatus?: string }) {
+export async function handler({ annualIncome, state }: { annualIncome?: number; state?: string; filingStatus?: string }) {
     const income = annualIncome || 65000;
     const stateAbbr = resolveState(state);
     const stateInfo = STATE_TAXES[stateAbbr as keyof typeof STATE_TAXES] || { rate: 0.04, type: 'graduated' };

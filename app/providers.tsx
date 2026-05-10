@@ -1,16 +1,13 @@
-// ============================================================
-//  app/providers.tsx — Client-side context providers
-//  Wraps children in SessionProvider (NextAuth) + AuthProvider
-// ============================================================
 'use client';
 
-import { SessionProvider } from 'next-auth/react';
-import { AuthProvider } from '@/contexts/AuthContext';
+import { ProfileProvider } from '@/contexts/ProfileContext';
+
+const PROFILE_USER_ID = 'guest';
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
-    <SessionProvider>
-      <AuthProvider>{children}</AuthProvider>
-    </SessionProvider>
+    <ProfileProvider userId={PROFILE_USER_ID}>
+      {children}
+    </ProfileProvider>
   );
 }

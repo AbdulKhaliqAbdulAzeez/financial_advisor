@@ -1,7 +1,7 @@
 /**
  * Sprint 2 — Red Phase: Providers & ProfileContext tests.
  *
- * Verify that <Providers> wraps children with AuthProvider and that
+ * Verify that <Providers> wraps children with ProfileProvider and that
  * ProfileContext delivers profile state to consuming components.
  * All tests MUST fail until the Green-phase files are created.
  */
@@ -17,14 +17,7 @@ vi.mock('next/font/google', () => ({
 /* ── These imports WILL FAIL during Red phase ── */
 import { Providers } from '../../app/providers';
 import { ProfileProvider, useProfile } from '../../src/contexts/ProfileContext';
-import { useAuth } from '../../src/contexts/AuthContext';
 import type { UserProfile } from '../../src/lib/types';
-
-/* Helper: a component that reads useAuth and shows result */
-function AuthProbe() {
-  const { isAuthenticated } = useAuth();
-  return <span data-testid="auth-probe">{String(isAuthenticated)}</span>;
-}
 
 /* Helper: a component that reads useProfile and shows result */
 function ProfileProbe() {
@@ -48,13 +41,13 @@ describe('Sprint 2 — Providers component', () => {
     expect(screen.getByText('child sentinel')).toBeInTheDocument();
   });
 
-  it('makes useAuth accessible without throwing', () => {
+  it('makes guest profile state accessible without auth', () => {
     render(
       <Providers>
-        <AuthProbe />
+        <ProfileProbe />
       </Providers>,
     );
-    expect(screen.getByTestId('auth-probe')).toBeInTheDocument();
+    expect(screen.getByTestId('profile-probe')).toBeInTheDocument();
   });
 });
 

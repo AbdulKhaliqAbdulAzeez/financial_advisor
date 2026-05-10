@@ -1,11 +1,9 @@
 // ============================================================
-//  Sprint 5 — Landing Page SSR & Font Configuration Tests
-//  TDD Red Phase: Verify landing page is split for SSR and
-//  fonts are self-hosted via next/font.
+//  Sprint 5 — Root Redirect & Font Configuration Tests
 // ============================================================
 
 import { describe, test, expect } from 'vitest';
-import { readFileSync, existsSync } from 'fs';
+import { readFileSync } from 'fs';
 import { resolve } from 'path';
 
 const root = resolve(__dirname, '../..');
@@ -15,55 +13,35 @@ function read(rel: string): string {
 }
 
 // ============================================================
-//  1. Landing page SSR — app/page.tsx is a Server Component
+//  1. Root page — app/page.tsx redirects to chat
 // ============================================================
 
-describe('landing page SSR', () => {
+describe('root page redirect', () => {
 
     test('app/page.tsx does NOT have "use client" directive', () => {
         const src = read('app/page.tsx');
         expect(src).not.toMatch(/['"]use client['"]/);
     });
 
-    test('app/page.tsx renders static hero HTML directly (not delegating everything to a client component)', () => {
+    test('app/page.tsx redirects to /chat', () => {
         const src = read('app/page.tsx');
-        // The page should contain actual HTML/JSX content — section, h1, p, etc.
-        expect(src).toMatch(/<section|<h1|<h2/);
-        // Should import HeroGrowthChart as a client boundary
-        expect(src).toMatch(/HeroGrowthChart/);
-    });
-
-    test('LandingCTA or nav buttons are in a separate client component', () => {
-        const src = read('app/page.tsx');
-        // The server page should import a client component for interactive nav/CTA
-        expect(src).toMatch(/import.*from.*['"]@\/components\//);
-    });
-
-    test('HeroGrowthChart.tsx keeps "use client" directive', () => {
-        const src = read('src/components/HeroGrowthChart.tsx');
-        expect(src).toMatch(/['"]use client['"]/);
+        expect(src).toMatch(/redirect\(['"]\/chat['"]\)/);
     });
 });
 
 // ============================================================
-//  2. Font self-hosting via next/font
+//  2. Font configuration without build-time network fetches
 // ============================================================
 
 describe('font configuration', () => {
 
-    test('layout.tsx imports Inter from next/font/google', () => {
+    test('layout.tsx does not import Google font helpers', () => {
         const src = read('app/layout.tsx');
-        expect(src).toMatch(/from\s+['"]next\/font\/google['"]/);
-        expect(src).toMatch(/Inter/);
+        expect(src).not.toMatch(/from\s+['"]next\/font\/google['"]/);
     });
 
-    test('layout.tsx imports Space Grotesk from next/font/google', () => {
-        const src = read('app/layout.tsx');
-        expect(src).toMatch(/Space_Grotesk/);
-    });
-
-    test('layout.tsx applies --font-body and --font-head CSS variables', () => {
-        const src = read('app/layout.tsx');
+    test('globals.css defines deterministic font fallbacks', () => {
+        const src = read('app/globals.css');
         expect(src).toMatch(/--font-body/);
         expect(src).toMatch(/--font-head/);
     });

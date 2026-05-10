@@ -68,17 +68,20 @@ interface UseProfileState {
 }
 
 export function useProfileState(userId: string): UseProfileState {
-    const [state, setState] = useState<PersistedState>(() => loadFromStorage(userId));
+    const [state, setState] = useState<PersistedState>({ profile: null, isDone: false });
+    const [hasLoaded, setHasLoaded] = useState(false);
 
     // Reload if the user changes (e.g. different account logged in)
     useEffect(() => {
         setState(loadFromStorage(userId));
+        setHasLoaded(true);
     }, [userId]);
 
     // Sync to localStorage whenever state changes
     useEffect(() => {
+        if (!hasLoaded) return;
         saveToStorage(userId, state.profile, state.isDone);
-    }, [userId, state]);
+    }, [hasLoaded, userId, state]);
 
     const setProfile = useCallback((p: UserProfile) => {
         setState({ profile: p, isDone: true });

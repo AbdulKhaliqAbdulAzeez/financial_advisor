@@ -29,12 +29,6 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-/* ── Mock auth context for components that need it ── */
-vi.mock('../../src/contexts/AuthContext', () => ({
-  AuthProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  useAuth: () => ({ isAuthenticated: false, user: null, login: vi.fn(), register: vi.fn(), logout: vi.fn() }),
-}));
-
 /* ── Imports ── */
 import NotFoundPage from '../../app/not-found';
 import Loading from '../../app/loading';

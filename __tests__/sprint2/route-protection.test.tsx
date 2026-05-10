@@ -1,85 +1,39 @@
-/**
- * Sprint 2 — Red Phase: Route protection tests.
- *
- * Verify that the (protected) layout redirects unauthenticated users
- * to /login, and renders children when authenticated.
- * MUST fail until Green-phase implementation.
- */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
-/* ── Mock next/navigation ── */
-const mockReplace = vi.fn();
-const mockPush = vi.fn();
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush, replace: mockReplace, back: vi.fn(), forward: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
-  usePathname: () => '/dashboard',
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), forward: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+  usePathname: () => '/chat',
   useSearchParams: () => new URLSearchParams(),
-  redirect: vi.fn(),
 }));
 
-/* ── Mock next/font/google ── */
-vi.mock('next/font/google', () => ({
-  Inter: () => ({ className: 'mock-inter', variable: '--font-body', style: { fontFamily: 'Inter' } }),
-  Space_Grotesk: () => ({ className: 'mock-sg', variable: '--font-head', style: { fontFamily: 'Space Grotesk' } }),
-}));
-
-/* ── Auth mock helpers ── */
-const mockUseAuth = vi.fn();
-vi.mock('../../src/contexts/AuthContext', () => ({
-  AuthProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  useAuth: () => mockUseAuth(),
-}));
-
-/* ── Profile mock helpers ── */
 vi.mock('../../src/contexts/ProfileContext', () => ({
-  ProfileProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  useProfile: () => ({ profile: null, isDone: false, setProfile: vi.fn(), clearProfile: vi.fn() }),
+  useProfile: () => ({
+    profile: {
+      age: 30,
+      retirementAge: 65,
+      currentCity: 'Jersey City',
+      salary: 100000,
+      savings: 25000,
+      debtAmount: 0,
+      riskProfile: 'moderate',
+    },
+    setProfile: vi.fn(),
+    clearProfile: vi.fn(),
+  }),
 }));
 
-/* ── Imports that WILL FAIL during Red phase (files don't exist yet) ── */
-import ProtectedLayout from '../../app/(protected)/layout';
+vi.mock('../../src/lib/geminiService', () => ({
+  generateFreeformResponse: vi.fn(),
+}));
 
-beforeEach(() => {
-  vi.clearAllMocks();
-});
+import ChatClient from '../../app/(chat)/chat/ChatClient';
 
-describe('Sprint 2 — Protected layout route guard', () => {
-  it('redirects to /login when user is NOT authenticated', () => {
-    mockUseAuth.mockReturnValue({
-      isAuthenticated: false,
-      user: null,
-      login: vi.fn(),
-      register: vi.fn(),
-      logout: vi.fn(),
-    });
+describe('Sprint 2 — Chat-only guest routing', () => {
+  it('renders chat for a guest profile without auth redirects', () => {
+    render(<ChatClient />);
 
-    render(
-      <ProtectedLayout>
-        <p>protected content</p>
-      </ProtectedLayout>,
-    );
-
-    expect(mockReplace).toHaveBeenCalledWith('/login');
-    expect(screen.queryByText('protected content')).not.toBeInTheDocument();
-  });
-
-  it('renders children when user IS authenticated', () => {
-    mockUseAuth.mockReturnValue({
-      isAuthenticated: true,
-      user: { id: 'u-1', email: 'a@b.com', name: 'Test', createdAt: '' },
-      login: vi.fn(),
-      register: vi.fn(),
-      logout: vi.fn(),
-    });
-
-    render(
-      <ProtectedLayout>
-        <p>protected content</p>
-      </ProtectedLayout>,
-    );
-
-    expect(mockReplace).not.toHaveBeenCalled();
-    expect(screen.getByText('protected content')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /build a financial plan you can actually use/i })).toBeInTheDocument();
+    expect(screen.getByText(/local plan/i)).toBeInTheDocument();
   });
 });

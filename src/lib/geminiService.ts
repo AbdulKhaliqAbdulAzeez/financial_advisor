@@ -14,6 +14,9 @@ export interface ChatResponse {
     message: string;
     source: 'gemini' | 'template';
     toolsUsed?: string[];
+    visualization?: ChatMessage['visualization'];
+    visualizations?: ChatMessage['visualizations'];
+    quickReplies?: string[];
 }
 
 /**
@@ -105,4 +108,3 @@ export async function generateFreeformResponse(
         };
     }
 }
-

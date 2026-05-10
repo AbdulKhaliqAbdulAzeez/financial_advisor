@@ -1,0 +1,39 @@
+- generic [active] [ref=e1]:
+  - main [ref=e2]:
+    - generic [ref=e3]:
+      - region "Build a financial plan you can actually use." [ref=e4]:
+        - generic [ref=e7]:
+          - paragraph [ref=e9]: AI Financial Advisor
+          - heading "Build a financial plan you can actually use." [level=1] [ref=e10]
+          - paragraph [ref=e11]: Wealthwise AI turns your profile into projections, action steps, live data checks, and an advisor chat that can explain every tradeoff.
+          - generic [ref=e12]:
+            - button "Ask the advisor" [ref=e13] [cursor=pointer]
+            - button "Reset Plan" [ref=e14] [cursor=pointer]
+          - generic "Advisor capabilities" [ref=e15]:
+            - generic [ref=e16]: Live market data
+            - generic [ref=e17]: Tax and housing tools
+            - generic [ref=e18]: Personal projections
+      - generic [ref=e20]:
+        - generic "Chat messages" [ref=e21]:
+          - generic [ref=e22]:
+            - img [ref=e24]
+            - generic [ref=e30]: Welcome back! 💎 I've got your full financial profile loaded and I have access to live market data, housing prices, tax calculators, and more. Ask me anything about your finances — I'm here to help!
+          - generic [ref=e31]:
+            - paragraph [ref=e32]: Try asking
+            - generic [ref=e33]:
+              - button "Should I rent or buy in my city?" [ref=e34] [cursor=pointer]
+              - button "What mortgage can I afford?" [ref=e35] [cursor=pointer]
+              - button "How does my salary compare to market rate?" [ref=e36] [cursor=pointer]
+              - button "Should I pay off debt or invest first?" [ref=e37] [cursor=pointer]
+              - button "What's happening in the stock market?" [ref=e38] [cursor=pointer]
+              - button "How much will health insurance cost me?" [ref=e39] [cursor=pointer]
+              - button "Where should I start learning about investing?" [ref=e40] [cursor=pointer]
+              - button "How much tax will I owe this year?" [ref=e41] [cursor=pointer]
+        - generic [ref=e42]:
+          - textbox "Message input" [ref=e43]:
+            - /placeholder: Ask me about mortgages, taxes, investing, salary benchmarks…
+          - button "Send message" [disabled] [ref=e44]:
+            - img [ref=e45]
+  - button "Open Next.js Dev Tools" [ref=e52] [cursor=pointer]:
+    - img [ref=e53]
+  - alert [ref=e56]

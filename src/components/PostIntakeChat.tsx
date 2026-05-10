@@ -6,13 +6,12 @@
 // ============================================================
 
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import type { ChatMessage } from '../lib/types';
 import { generateFreeformResponse, type ChatResponse } from '../lib/geminiService';
 import { MessageBubble } from './chat/MessageBubble';
 import { TypingIndicator } from './chat/TypingIndicator';
 import { useProfile } from '../contexts/ProfileContext';
-import { useAuth } from '../contexts/AuthContext';
 import './ChatIntake.css';
 import './PostIntakeChat.css';
 
@@ -30,15 +29,11 @@ const SUGGESTED_QUESTIONS = [
 ];
 
 export function PostIntakeChat() {
-    const { profile: profileOrNull } = useProfile();
+    const { profile: profileOrNull, clearProfile } = useProfile();
     // Profile is guaranteed non-null by the chat page guard
     const profile = profileOrNull!;
-    const router = useRouter();
     const pathname = usePathname();
-    const { user } = useAuth();
-    const avatarText = user?.name
-        ? user.name.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)
-        : (user?.email?.[0] ?? '?').toUpperCase();
+    const router = useRouter();
     const [messages, setMessages] = useState<ChatMessage[]>([
         {
             id: 'welcome',
@@ -51,6 +46,7 @@ export function PostIntakeChat() {
     const [lastToolsUsed, setLastToolsUsed] = useState<string[]>([]);
     /** true when the last AI response came from the fallback template (Gemini unreachable) */
     const [aiFallback, setAiFallback] = useState(false);
+    const [showResetConfirm, setShowResetConfirm] = useState(false);
 
     useEffect(() => {
         const prefill = sessionStorage.getItem('chat_prefill');
@@ -60,7 +56,7 @@ export function PostIntakeChat() {
             // Clear the state so a refresh doesn't re-prefill
             window.history.replaceState({}, '', pathname);
         }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
     }, []);
 
     // Handle user editing a previously sent message.
@@ -80,7 +76,7 @@ export function PostIntakeChat() {
             const response = await generateFreeformResponse(newText, profile, trimmedHistory);
             setLastToolsUsed(response.toolsUsed || []);
             setAiFallback(response.source === 'template');
-            setMessages(prev => [...prev, { id: `ai-${Date.now()}`, role: 'ai', text: response.message, source: response.source }]);
+            setMessages(prev => [...prev, { id: `ai-${Date.now()}`, role: 'ai', text: response.message, source: response.source, visualization: response.visualization, visualizations: response.visualizations, quickReplies: response.quickReplies }]);
         } catch {
             setAiFallback(true);
             setMessages(prev => [...prev, { id: `err-${Date.now()}`, role: 'ai', text: 'Sorry, I had trouble with that edit. Please try again!', source: 'template' }]);
@@ -92,10 +88,19 @@ export function PostIntakeChat() {
     const scrollRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
 
+    const scrollToChat = useCallback(() => {
+        const body = document.querySelector('.pc-body');
+        body?.scrollIntoView({ behavior: 'smooth' });
+    }, []);
+
     // Auto-scroll on new messages
     useEffect(() => {
-        if (scrollRef.current) {
-            scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+        if (messages.length > 1 || isTyping) {
+            // Scroll the window to the bottom since we use natural scroll
+            window.scrollTo({
+                top: document.documentElement.scrollHeight,
+                behavior: 'smooth'
+            });
         }
     }, [messages, isTyping]);
 
@@ -110,15 +115,17 @@ export function PostIntakeChat() {
         get_job_market_data:  'Job Market Data',
         analyze_rent_vs_buy:  'Rent vs Buy',
         get_learning_resources: 'Learning Resources',
+        show_visualization: 'Visualization',
+        show_financial_summary: 'Financial Summary',
     }), []);
 
     const handleSend = useCallback(async (text?: string) => {
-        const msg = (text || input).trim();
+        const msg = (text ?? input).trim();
         if (!msg || isTyping) return;
 
         setInput('');
         const userMsg: ChatMessage = { id: `u-${Date.now()}`, role: 'user', text: msg };
-        setMessages(prev => [...prev, userMsg]);
+        setMessages(prev => [...prev.map(message => ({ ...message, quickReplies: undefined })), userMsg]);
         setIsTyping(true);
         setLastToolsUsed([]);
 
@@ -133,6 +140,9 @@ export function PostIntakeChat() {
                 role: 'ai',
                 text: response.message,
                 source: response.source,
+                visualization: response.visualization,
+                visualizations: response.visualizations,
+                quickReplies: response.quickReplies,
             };
             setMessages(prev => [...prev, aiMsg]);
         } catch {
@@ -164,32 +174,65 @@ export function PostIntakeChat() {
                 <div className="pc-blob pc-blob--purple" />
             </div>
 
-            {/* Top bar */}
-            <div className="pc-topbar">
-                <button
-                    type="button"
-                    className="pc-topbar__back"
-                    onClick={() => router.push('/dashboard')}
-                    aria-label="Back to dashboard"
-                >
-                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                        <path d="M9 2L4 7l5 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            {/* Sticky/Floating Reset Button */}
+            <button 
+                type="button" 
+                className="pc-floating-reset" 
+                onClick={() => setShowResetConfirm(true)}
+                title="Reset Plan"
+                aria-label="Reset Plan"
+            >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                    <path d="M3 3v5h5" />
+                </svg>
+            </button>
+
+            <section className="pc-hero" aria-labelledby="chat-hero-title">
+                <div className="pc-hero__media" aria-hidden="true" />
+                <div className="pc-hero__overlay" aria-hidden="true" />
+                <div className="pc-hero__content">
+                    <div className="pc-hero__topline">
+                        <p className="pc-hero__eyebrow">AI Financial Advisor</p>
+                        <span className="pc-hero__user">Local plan activated</span>
+                    </div>
+                    <h1 id="chat-hero-title" className="pc-hero__title">Build a financial plan you can actually use.</h1>
+                    <p className="pc-hero__subtitle">
+                        Wealthwise AI turns your profile into projections, action steps, live data checks,
+                        and an advisor chat that can explain every tradeoff.
+                    </p>
+                    <div className="pc-hero__pills" aria-label="Advisor capabilities">
+                        <span>Live market data</span>
+                        <span>Tax and housing tools</span>
+                        <span>Personal projections</span>
+                    </div>
+                </div>
+
+                {/* Scroll hint */}
+                <button type="button" className="pc-hero__scroll-hint" onClick={scrollToChat} aria-label="Scroll to chat">
+                    <span className="pc-hero__scroll-text">Start chatting</span>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M7 13l5 5 5-5M7 6l5 5 5-5" />
                     </svg>
-                    Dashboard
                 </button>
+            </section>
 
-                <span className="pc-topbar__title">AI Financial Advisor</span>
-
-                <button
-                    type="button"
-                    className="pc-topbar__avatar"
-                    onClick={() => router.push('/account')}
-                    aria-label="Go to account"
-                    title="Account"
-                >
-                    {avatarText}
-                </button>
-            </div>
+            {showResetConfirm && (
+                <div className="pc-reset-modal" role="dialog" aria-modal="true" aria-labelledby="pc-reset-title">
+                    <div className="pc-reset-modal__panel">
+                        <h2 id="pc-reset-title">Reset your plan?</h2>
+                        <p>This clears your saved financial profile and restarts the planning flow.</p>
+                        <div className="pc-reset-modal__actions">
+                            <button type="button" className="pc-reset-modal__cancel" onClick={() => setShowResetConfirm(false)}>
+                                Cancel
+                            </button>
+                            <button type="button" className="pc-reset-modal__confirm" onClick={handleResetPlan}>
+                                Reset Plan
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Body */}
             <div className="pc-body">

@@ -162,7 +162,7 @@ export function housingContext(p: Partial<UserProfile>): string {
     const soloRent = formatDollar(city.medianRent1BR);
     const roommateShare = formatDollar(Math.round(city.medianRent2BR / 2));
 
-    let intro = cityName
+    const intro = cityName
         ? `🏠 ${greetWithCity(p)}, a solo 1-BR apartment typically runs **${soloRent}/mo**. With roommates, you're looking at around **${roommateShare}/mo** each.`
         : `🏠 A solo 1-BR averages **${soloRent}/mo** nationally. Splitting with a roommate drops that to ~**${roommateShare}/mo**.`;
 
@@ -178,7 +178,7 @@ export function transportContext(p: Partial<UserProfile>): string {
     const transitCost = formatDollar(city.transitMonthly);
     const cityBase = city.name !== NATIONAL_AVERAGE.name ? `In ${city.name.split(',')[0]}, ` : '';
 
-    let transitNote = hasTransit
+    const transitNote = hasTransit
         ? `${cityBase}a monthly transit pass runs **${transitCost}/mo**.`
         : `${cityBase}public transit is limited, so most people rely on a car.`;
 

@@ -36,15 +36,15 @@ step "Building Next.js production bundle"
 npx next build && ok "Build succeeded" || fail "Build failed"
 
 # ── 5. Start production server (background) ────────────────
-step "Starting production server on port 3000"
-npx next start -p 3000 &
+step "Starting production server on port 3002"
+npx next start -p 3002 &
 SERVER_PID=$!
 
 # Wait for server to be ready
 echo "  Waiting for server..."
 for i in $(seq 1 30); do
-  if curl -sf http://localhost:3000/api/health > /dev/null 2>&1; then
-    ok "Server is live at http://localhost:3000"
+  if curl -sf http://localhost:3002/api/health > /dev/null 2>&1; then
+    ok "Server is live at http://localhost:3002"
     break
   fi
   if [ "$i" -eq 30 ]; then
@@ -56,7 +56,7 @@ done
 
 # ── 6. Screenshots (via CLI AI Toolkit + Puppeteer) ────────
 step "Capturing screenshots"
-node scripts/capture-all.mjs http://localhost:3000 \
+node scripts/capture-all.mjs http://localhost:3002 \
   && ok "Screenshots saved to screenshots/" \
   || echo "  ⚠ Screenshot capture had errors (non-fatal)"
 
@@ -66,8 +66,8 @@ echo -e "${GREEN}${BOLD}══════════════════�
 echo -e "${GREEN}${BOLD}  Wealthwise AI — All systems go!${NC}"
 echo -e "${GREEN}${BOLD}═══════════════════════════════════════════════${NC}"
 echo ""
-echo "  App:          http://localhost:3000"
-echo "  Health API:   http://localhost:3000/api/health"
+echo "  App:          http://localhost:3002"
+echo "  Health API:   http://localhost:3002/api/health"
 echo "  Screenshots:  screenshots/"
 echo ""
 echo "  Press Ctrl+C to stop the server."

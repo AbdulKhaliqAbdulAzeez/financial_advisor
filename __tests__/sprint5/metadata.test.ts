@@ -19,33 +19,21 @@ function read(rel: string): string {
 
 describe('per-route metadata', () => {
 
-    test('app/page.tsx exports metadata with landing page title', async () => {
+    test('app/page.tsx exports metadata and redirects to chat', async () => {
         const mod = await import('../../app/page');
         expect(mod.metadata).toBeDefined();
         expect(mod.metadata.title).toMatch(/Wealthwise/i);
         expect(mod.metadata.description).toBeTruthy();
     });
 
-    test('app/login/page.tsx exports metadata with "Log In" title', async () => {
-        const mod = await import('../../app/login/page');
-        expect(mod.metadata).toBeDefined();
-        expect(mod.metadata.title).toMatch(/Log In/i);
-    });
-
-    test('app/(protected)/intake/page.tsx exports metadata with intake title', async () => {
-        const src = read('app/(protected)/intake/page.tsx');
+    test('app/(chat)/intake/page.tsx exports metadata with intake title', async () => {
+        const src = read('app/(chat)/intake/page.tsx');
         expect(src).toMatch(/export\s+const\s+metadata/);
         expect(src).toMatch(/Financial Profile|Intake/i);
     });
 
-    test('app/(protected)/dashboard/page.tsx exports metadata with dashboard title', async () => {
-        const src = read('app/(protected)/dashboard/page.tsx');
-        expect(src).toMatch(/export\s+const\s+metadata/);
-        expect(src).toMatch(/Dashboard/i);
-    });
-
-    test('app/(protected)/chat/page.tsx exports metadata with chat title', async () => {
-        const src = read('app/(protected)/chat/page.tsx');
+    test('app/(chat)/chat/page.tsx exports metadata with chat title', async () => {
+        const src = read('app/(chat)/chat/page.tsx');
         expect(src).toMatch(/export\s+const\s+metadata/);
         expect(src).toMatch(/Chat|Advisor/i);
     });

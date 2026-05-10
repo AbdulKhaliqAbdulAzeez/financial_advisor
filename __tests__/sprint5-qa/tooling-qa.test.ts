@@ -20,35 +20,34 @@ function read(rel: string): string {
 
 describe('Lighthouse audit scripts', () => {
 
-    test('package.json has lighthouse script for landing page', () => {
+    test('package.json has lighthouse script for chat', () => {
         const pkg = JSON.parse(read('package.json'));
         expect(pkg.scripts.lighthouse).toBeDefined();
-        expect(pkg.scripts.lighthouse).toContain('127.0.0.1:4173');
-        expect(pkg.scripts.lighthouse).toContain('lighthouse-report.html');
+        expect(pkg.scripts.lighthouse).toContain('lighthouse:chat');
     });
 
-    test('package.json has lighthouse:dashboard script', () => {
+    test('package.json has lighthouse:chat script', () => {
         const pkg = JSON.parse(read('package.json'));
-        expect(pkg.scripts['lighthouse:dashboard']).toBeDefined();
-        expect(pkg.scripts['lighthouse:dashboard']).toContain('/dashboard');
-        expect(pkg.scripts['lighthouse:dashboard']).toContain('lighthouse-dashboard-report.html');
+        expect(pkg.scripts['lighthouse:chat']).toBeDefined();
+        expect(pkg.scripts['lighthouse:chat']).toContain('/chat');
+        expect(pkg.scripts['lighthouse:chat']).toContain('lighthouse-chat-report.html');
     });
 
-    test('package.json has lighthouse:login script', () => {
+    test('package.json has lighthouse:intake script', () => {
         const pkg = JSON.parse(read('package.json'));
-        expect(pkg.scripts['lighthouse:login']).toBeDefined();
-        expect(pkg.scripts['lighthouse:login']).toContain('/login');
-        expect(pkg.scripts['lighthouse:login']).toContain('lighthouse-login-report.html');
+        expect(pkg.scripts['lighthouse:intake']).toBeDefined();
+        expect(pkg.scripts['lighthouse:intake']).toContain('/intake');
+        expect(pkg.scripts['lighthouse:intake']).toContain('lighthouse-intake-report.html');
     });
 
-    test('package.json has lighthouse:all script that audits all routes', () => {
+    test('package.json has lighthouse:all script that audits chat-only routes', () => {
         const pkg = JSON.parse(read('package.json'));
         const all = pkg.scripts['lighthouse:all'];
         expect(all).toBeDefined();
-        // Should hit landing, dashboard, and login
-        expect(all).toContain('127.0.0.1:4173 ');
-        expect(all).toContain('/dashboard');
-        expect(all).toContain('/login');
+        expect(all).toContain('/chat');
+        expect(all).toContain('/intake');
+        expect(all).not.toContain('/dashboard');
+        expect(all).not.toContain('/login');
     });
 
     test('lighthouse is in devDependencies', () => {
@@ -128,13 +127,14 @@ describe('README documentation', () => {
     test('README has Screenshots section with sample images', () => {
         const readme = read('README.md');
         expect(readme).toContain('## Screenshots');
-        expect(readme).toContain('screenshots/landing-full-desktop.png');
-        expect(readme).toContain('screenshots/dashboard-full-desktop.png');
+        expect(readme).toContain('screenshots/chat-full-desktop.png');
+        expect(readme).toContain('screenshots/intake-full-desktop.png');
     });
 
     test('README documents all npm scripts including new ones', () => {
         const readme = read('README.md');
-        expect(readme).toContain('lighthouse:login');
+        expect(readme).toContain('lighthouse:chat');
+        expect(readme).toContain('lighthouse:intake');
         expect(readme).toContain('lighthouse:all');
         expect(readme).toContain('visual-diff');
         expect(readme).toContain('screenshots');
@@ -143,9 +143,9 @@ describe('README documentation', () => {
     test('README has Architecture section with component tree', () => {
         const readme = read('README.md');
         expect(readme).toContain('## Architecture');
-        expect(readme).toContain('DashboardShell');
-        expect(readme).toContain('OnboardingTour');
-        expect(readme).toContain('AnimatedValue');
+        expect(readme).toContain('PostIntakeChat');
+        expect(readme).toContain('ChatIntake');
+        expect(readme).toContain('ChatVisualization');
     });
 
     test('README documents visual regression workflow', () => {

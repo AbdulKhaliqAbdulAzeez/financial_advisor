@@ -1,0 +1,21 @@
+- generic [active] [ref=e1]:
+  - main [ref=e2]:
+    - generic [ref=e3]:
+      - generic [ref=e6]:
+        - generic [ref=e7]:
+          - img [ref=e9]
+          - generic [ref=e13]: Wealthwise AI
+        - button "Sign Out" [ref=e15] [cursor=pointer]
+      - generic [ref=e17]:
+        - generic [ref=e18]:
+          - img [ref=e20]
+          - generic [ref=e24]:
+            - heading "Wealthwise AI" [level=3] [ref=e25]
+            - text: Building your financial roadmap
+          - generic [ref=e27]: Phase 1 of 4 · The Basics
+        - status "Assistant is typing" [ref=e30]:
+          - img [ref=e32]
+        - button "Start Over" [ref=e42] [cursor=pointer]
+  - button "Open Next.js Dev Tools" [ref=e48] [cursor=pointer]:
+    - img [ref=e49]
+  - alert [ref=e52]

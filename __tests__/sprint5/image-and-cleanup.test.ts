@@ -4,7 +4,7 @@
 // ============================================================
 
 import { describe, test, expect } from 'vitest';
-import { readFileSync, existsSync } from 'fs';
+import { readFileSync, existsSync, readdirSync, statSync } from 'fs';
 import { resolve } from 'path';
 
 const root = resolve(__dirname, '../..');
@@ -13,26 +13,14 @@ function read(rel: string): string {
     return readFileSync(resolve(root, rel), 'utf-8');
 }
 
-// ============================================================
-//  1. next/image adoption — all <img> tags replaced
-// ============================================================
-
-describe('next/image migration', () => {
-
-    const IMAGE_FILES = [
-        'src/components/LandingPage.tsx',
-        'src/components/auth/LoginPage.tsx',
-        'src/components/layout/Topbar.tsx',
-    ];
-
-    test.each(IMAGE_FILES)('%s uses next/image instead of <img>', (file) => {
-        const src = read(file);
-        // Must not contain raw <img tags
-        expect(src).not.toMatch(/<img\s/);
-        // Must import Image from next/image
-        expect(src).toMatch(/import\s+Image\s+from\s+['"]next\/image['"]/);
+function walk(dir: string): string[] {
+    if (!existsSync(dir)) return [];
+    return readdirSync(dir).flatMap((entry) => {
+        const full = resolve(dir, entry);
+        if (statSync(full).isDirectory()) return walk(full);
+        return full;
     });
-});
+}
 
 // ============================================================
 //  2. Dead file cleanup — Vite-era files removed
@@ -49,6 +37,13 @@ describe('dead file cleanup', () => {
         'tsconfig.app.json',
         'tsconfig.node.json',
         'public/vite.svg',
+        'app/login',
+        'app/(protected)',
+        'src/contexts/AuthContext.tsx',
+        'src/components/LandingPage.tsx',
+        'src/components/auth/LoginPage.tsx',
+        'src/components/Dashboard.tsx',
+        'src/components/dashboard',
     ];
 
     test.each(DEAD_FILES)('%s does not exist', (file) => {
@@ -57,6 +52,20 @@ describe('dead file cleanup', () => {
 
     test('server/ directory does not exist', () => {
         expect(existsSync(resolve(root, 'server'))).toBe(false);
+    });
+});
+
+describe('chat-only source cleanup', () => {
+    test('active app and src files do not import removed auth or page surfaces', () => {
+        const files = [
+            ...walk(resolve(root, 'app')),
+            ...walk(resolve(root, 'src')),
+        ].filter((file) => /\.(ts|tsx)$/.test(file));
+
+        const joined = files.map((file) => readFileSync(file, 'utf-8')).join('\n');
+        expect(joined).not.toMatch(/next-auth|AuthContext|SessionProvider/);
+        expect(joined).not.toMatch(/\/dashboard(?!-v2)|\/login/);
+        expect(joined).not.toMatch(/View in Dashboard/);
     });
 });
 

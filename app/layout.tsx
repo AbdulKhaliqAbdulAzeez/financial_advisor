@@ -1,24 +1,9 @@
 import type { Metadata } from 'next';
-import { Inter, Space_Grotesk } from 'next/font/google';
 import { Providers } from './providers';
 import './globals.css';
 
-const inter = Inter({
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700'],
-  variable: '--font-body',
-  display: 'swap',
-});
-
-const spaceGrotesk = Space_Grotesk({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-head',
-  display: 'swap',
-});
-
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3002'),
   title: 'Wealthwise AI — Your Personal Financial Roadmap',
   description:
     'Wealthwise AI builds your personalised financial roadmap in minutes. Answer 31 smart questions, get Monte Carlo retirement projections, a debt payoff plan, and a 24/7 AI advisor.',
@@ -54,11 +39,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable}`}>
+    <html lang="en">
       <body>
-        <Providers>
-          <main id="main-content">{children}</main>
-        </Providers>
+        <main id="main-content">
+          <Providers>{children}</Providers>
+        </main>
       </body>
     </html>
   );

@@ -1,10 +1,7 @@
 #!/usr/bin/env node
 /**
  * capture-all.mjs — Uses the CLI AI Toolkit's screenshot command to capture
- * every page of Wealthwise AI (including auth-protected pages).
- *
- * For auth-protected routes, we use Puppeteer directly to seed localStorage
- * then capture. For public routes, we shell out to the CLI AI Toolkit.
+ * the chat-only Wealthwise AI routes.
  *
  * Usage:
  *   node scripts/capture-all.mjs [baseUrl] [--mobile-only] [--desktop-only]
@@ -34,16 +31,8 @@ const viewports = [];
 if (!mobileOnly) viewports.push(DESKTOP);
 if (!desktopOnly) viewports.push(MOBILE);
 
-// ── Fake user for auth-protected pages ─────────────────────
-const USER_ID = 'screenshot-user-01';
-const FAKE_USER = {
-  id: USER_ID,
-  email: 'demo@wealthwise.ai',
-  name: 'Demo User',
-  createdAt: '2025-01-01T00:00:00.000Z',
-  passwordHash: 'unused',
-};
-
+// ── Demo profile for localStorage seeding ──────────────────
+const USER_ID = 'guest';
 const PROFILE = {
   age: 22,
   retirementAge: 65,
@@ -150,13 +139,6 @@ async function seedAndCapture(browser, urlPath, vp, filename, opts = {}) {
   // Navigate to origin first for localStorage access
   await page.goto(BASE, { waitUntil: 'networkidle2', timeout: 30000 });
 
-  // Seed auth
-  await page.evaluate((fakeUser) => {
-    localStorage.setItem('wealthwise_users_v1', JSON.stringify([fakeUser]));
-    const session = { id: fakeUser.id, email: fakeUser.email, name: fakeUser.name, createdAt: fakeUser.createdAt };
-    localStorage.setItem('wealthwise_session_v1', JSON.stringify(session));
-  }, FAKE_USER);
-
   // Seed profile if needed
   if (opts.withProfile) {
     await page.evaluate((profile, userId) => {
@@ -185,19 +167,6 @@ async function seedAndCapture(browser, urlPath, vp, filename, opts = {}) {
   const sizeKB = (fs.statSync(filePath).size / 1024).toFixed(1);
   console.log(`  ✅ ${filename} (${sizeKB} KB)`);
 
-  // Section screenshots for dashboard
-  if (opts.captureSections) {
-    const sections = await page.$$('.dash-section');
-    console.log(`  Found ${sections.length} dashboard sections`);
-    for (let i = 0; i < sections.length; i++) {
-      const sectionTitle = await sections[i].$eval('.dash-title', el => el.textContent).catch(() => `section-${i}`);
-      const slug = sectionTitle.replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase().slice(0, 50);
-      const sectionFilename = `${i}-${slug}-${vp.label}.png`;
-      await sections[i].screenshot({ path: path.join(OUT, sectionFilename) });
-      console.log(`  ✅ ${sectionFilename}`);
-    }
-  }
-
   await page.close();
 }
 
@@ -211,9 +180,8 @@ console.log(`   CLI Toolkit: ${hasCliToolkit() ? '✅ found' : '⚠ not found (u
 
 // ── Public pages (via CLI toolkit) ─────────────────────────
 const PUBLIC_PAGES = [
-  { path: '/', label: 'Landing (full)', name: 'landing-full' },
-  { path: '/', label: 'Landing (hero)', name: 'landing-hero', flags: '--no-full-page' },
-  { path: '/login', label: 'Login', name: 'login' },
+  { path: '/chat', label: 'Chat (full)', name: 'chat-full' },
+  { path: '/chat', label: 'Chat (hero)', name: 'chat-hero', flags: '--no-full-page' },
 ];
 
 for (const vp of viewports) {
@@ -229,8 +197,8 @@ for (const vp of viewports) {
     }
   }
 
-  // ── Auth-protected pages (Puppeteer with seeded localStorage) ──
-  console.log('\n  Auth-protected pages (Puppeteer + seeded auth):');
+  // ── Intake and seeded profile captures ───────────────────
+  console.log('\n  Chat-only pages (Puppeteer + seeded profile):');
   const browser = await puppeteer.launch({
     headless: true,
     args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
@@ -242,64 +210,28 @@ for (const vp of viewports) {
       console.log('  (Falling back to Puppeteer for public pages too)');
       const page = await browser.newPage();
       await page.setViewport({ width: vp.width, height: vp.height, deviceScaleFactor: vp.scale });
-      await page.goto(BASE, { waitUntil: 'networkidle2', timeout: 30000 });
+      await page.goto(`${BASE}/chat`, { waitUntil: 'networkidle2', timeout: 30000 });
       await new Promise(r => setTimeout(r, 1000));
-      await page.screenshot({ path: path.join(OUT, `landing-full-${vp.label}.png`), fullPage: true });
-      console.log(`  ✅ landing-full-${vp.label}.png`);
-      await page.screenshot({ path: path.join(OUT, `landing-hero-${vp.label}.png`), fullPage: false });
-      console.log(`  ✅ landing-hero-${vp.label}.png`);
-      await page.goto(`${BASE}/login`, { waitUntil: 'networkidle2', timeout: 30000 });
-      await new Promise(r => setTimeout(r, 800));
-      await page.screenshot({ path: path.join(OUT, `login-${vp.label}.png`), fullPage: true });
-      console.log(`  ✅ login-${vp.label}.png`);
+      await page.screenshot({ path: path.join(OUT, `chat-full-${vp.label}.png`), fullPage: true });
+      console.log(`  ✅ chat-full-${vp.label}.png`);
+      await page.screenshot({ path: path.join(OUT, `chat-hero-${vp.label}.png`), fullPage: false });
+      console.log(`  ✅ chat-hero-${vp.label}.png`);
       await page.close();
     }
 
-    // Intake (auth only, no profile)
     await seedAndCapture(browser, '/intake', vp, `intake-full-${vp.label}.png`, {
       withProfile: false,
       delay: 1200,
-      waitFor: '.chat-container',
+      waitFor: '.intake-chat',
     });
 
-    // Dashboard (auth + full profile)
-    await seedAndCapture(browser, '/dashboard', vp, `dashboard-full-${vp.label}.png`, {
-      withProfile: true,
-      delay: 2500,
-      waitFor: '.dash-section',
-      captureSections: vp.label === 'desktop', // only section shots on desktop
-    });
-
-    // V2 Dashboard (auth + full profile + ?v2=true feature flag)
-    await seedAndCapture(browser, '/dashboard?v2=true', vp, `dashboard-v2-full-${vp.label}.png`, {
-      withProfile: true,
-      delay: 3000,
-      waitFor: '.dash-v2',
-      // V2 uses internal scroll container (.v2-shell), expand it before capture
-      beforeCapture: async (page) => {
-        await page.evaluate(() => {
-          const shell = document.querySelector('.v2-shell');
-          if (shell) {
-            shell.style.height = 'auto';
-            shell.style.overflow = 'visible';
-          }
-        });
-        // Small delay for reflow
-        await new Promise(r => setTimeout(r, 500));
-      },
-    });
-
-    // Chat (auth + profile + prefilled question)
     const chatPage = await browser.newPage();
     await chatPage.setViewport({ width: vp.width, height: vp.height, deviceScaleFactor: vp.scale });
     await chatPage.goto(BASE, { waitUntil: 'networkidle2', timeout: 30000 });
-    await chatPage.evaluate((fakeUser, profile, userId) => {
-      localStorage.setItem('wealthwise_users_v1', JSON.stringify([fakeUser]));
-      const session = { id: fakeUser.id, email: fakeUser.email, name: fakeUser.name, createdAt: fakeUser.createdAt };
-      localStorage.setItem('wealthwise_session_v1', JSON.stringify(session));
+    await chatPage.evaluate((profile, userId) => {
       localStorage.setItem(`wealthwise_profile_v3_${userId}`, JSON.stringify(profile));
       localStorage.setItem(`wealthwise_done_v3_${userId}`, 'true');
-    }, FAKE_USER, PROFILE, USER_ID);
+    }, PROFILE, USER_ID);
     await chatPage.goto(`${BASE}/chat`, { waitUntil: 'networkidle2', timeout: 30000 });
     await new Promise(r => setTimeout(r, 1500));
     await chatPage.screenshot({ path: path.join(OUT, `chat-full-${vp.label}.png`), fullPage: true });

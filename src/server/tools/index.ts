@@ -12,6 +12,12 @@ import { declaration as insuranceDecl, handler as insuranceHandler } from './ins
 import { declaration as jobDecl, handler as jobHandler } from './jobMarketData';
 import { declaration as rentVsBuyDecl, handler as rentVsBuyHandler } from './rentVsBuy';
 import { declaration as eduDecl, handler as eduHandler } from './financialEducation';
+import {
+    declaration as visualizationDecl,
+    handler as visualizationHandler,
+    summaryDeclaration as visualizationSummaryDecl,
+    summaryHandler as visualizationSummaryHandler,
+} from './visualizations';
 
 /**
  * All function declarations for Gemini tool use.
@@ -26,12 +32,14 @@ export const toolDeclarations = [
     jobDecl,
     rentVsBuyDecl,
     eduDecl,
+    visualizationDecl,
+    visualizationSummaryDecl,
 ];
 
 /**
  * Map of tool name → handler function.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+ 
 export const toolHandlers: Record<string, (args: any) => Promise<unknown>> = {
     [marketNewsDecl.name]: marketNewsHandler,
     [marketDataDecl.name]: marketDataHandler,
@@ -42,6 +50,8 @@ export const toolHandlers: Record<string, (args: any) => Promise<unknown>> = {
     [jobDecl.name]: jobHandler,
     [rentVsBuyDecl.name]: rentVsBuyHandler,
     [eduDecl.name]: eduHandler,
+    [visualizationDecl.name]: visualizationHandler,
+    [visualizationSummaryDecl.name]: visualizationSummaryHandler,
 };
 
 /**
