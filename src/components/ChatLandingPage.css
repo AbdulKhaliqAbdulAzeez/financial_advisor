@@ -1,0 +1,203 @@
+.chat-page-shell {
+    position: relative;
+    min-height: 100dvh;
+    background: #05070A;
+    color: #F0F2F5;
+    font-family: var(--font-body, 'Inter', system-ui, sans-serif);
+    overflow-x: hidden;
+    scroll-behavior: smooth;
+}
+
+.chat-hero {
+    position: relative;
+    min-height: 100svh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 48px 24px 96px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    background: #05070A;
+    text-align: center;
+    scroll-snap-align: start;
+}
+
+.chat-hero__media {
+    position: absolute;
+    inset: 0;
+    background-image: url('/landing-bg.png');
+    background-position: center;
+    background-size: cover;
+    transform: scale(1.02);
+}
+
+.chat-hero__overlay {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(circle at center, rgba(5, 7, 10, 0.4) 0%, rgba(5, 7, 10, 0.9) 100%),
+        linear-gradient(180deg, rgba(5, 7, 10, 0.2) 0%, rgba(5, 7, 10, 0.82) 100%);
+}
+
+.chat-hero__content {
+    position: relative;
+    z-index: 1;
+    width: min(800px, 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.chat-hero__topline {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.chat-hero__eyebrow {
+    margin: 0;
+    color: #00DDB3;
+    font-size: 0.8rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    line-height: 1;
+    text-transform: uppercase;
+}
+
+.chat-hero__user {
+    color: rgba(240, 242, 245, 0.58);
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.chat-hero__title {
+    max-width: 720px;
+    margin: 0;
+    color: #F0F2F5;
+    font-size: clamp(2.5rem, 6vw, 4.5rem);
+    font-weight: 800;
+    letter-spacing: 0;
+    line-height: 1.05;
+}
+
+.chat-hero__subtitle {
+    max-width: 600px;
+    margin: 24px 0 0;
+    color: #A8B4C4;
+    font-size: clamp(1rem, 1.8vw, 1.25rem);
+    font-weight: 450;
+    line-height: 1.6;
+}
+
+.chat-hero__pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px;
+    margin-top: 18px;
+}
+
+.chat-hero__pills span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 26px;
+    padding: 4px 9px;
+    border: 1px solid rgba(0, 221, 179, 0.18);
+    border-radius: 999px;
+    background: rgba(0, 221, 179, 0.055);
+    color: #B8C6D8;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.chat-hero__scroll-hint {
+    position: absolute;
+    left: 50%;
+    bottom: 24px;
+    z-index: 2;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    padding: 0 14px;
+    background: rgba(5, 7, 10, 0.58);
+    color: #C9D2DF;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.chat-hero__scroll-hint:hover {
+    border-color: rgba(0, 221, 179, 0.3);
+    color: #F0F2F5;
+}
+
+.chat-hero__scroll-hint:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px #05070A, 0 0 0 4px #00DDB3;
+}
+
+.chat-page-intake-section {
+    position: relative;
+    z-index: 1;
+    min-height: 100svh;
+    display: flex;
+    align-items: center;
+    padding: 40px 16px;
+    background:
+        radial-gradient(circle at 18% 10%, rgba(0, 221, 179, 0.08), transparent 34%),
+        radial-gradient(circle at 86% 72%, rgba(139, 122, 255, 0.08), transparent 32%),
+        #05070A;
+    scroll-snap-align: start;
+}
+
+.chat-page-intake-inner {
+    width: min(860px, 100%);
+    margin: 0 auto;
+}
+
+.chat-page-intake-section--complete .chat-page-intake-inner {
+    width: min(1120px, 100%);
+}
+
+@media (max-width: 768px) {
+    .chat-hero {
+        min-height: 100svh;
+        padding: 36px 16px 88px;
+    }
+
+    .chat-hero__title {
+        font-size: clamp(2.05rem, 10vw, 3.3rem);
+    }
+
+    .chat-page-intake-section {
+        min-height: 100svh;
+        align-items: stretch;
+        padding: 18px 12px;
+    }
+
+    .chat-page-intake-inner {
+        display: flex;
+        align-items: stretch;
+    }
+
+}
+
+@media (max-width: 480px) {
+    .chat-hero {
+        min-height: 100svh;
+    }
+
+    .chat-hero__pills span {
+        white-space: normal;
+    }
+
+}

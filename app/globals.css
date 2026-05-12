@@ -111,8 +111,14 @@ body:has(.landing-shell),
 body:has(.landing),
 body:has(.auth-shell),
 body:has(.v2-auth),
-body:has(.pc-shell) {
+body:has(.pc-shell),
+body:has(.chat-page-shell) {
     overflow: auto;
+}
+
+#main-content:has(.chat-page-shell) {
+    height: auto;
+    min-height: 100%;
 }
 
 /* Chroma-Shift nebula hero background for landing page */

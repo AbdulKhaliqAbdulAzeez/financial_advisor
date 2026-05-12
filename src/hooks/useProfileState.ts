@@ -61,6 +61,8 @@ interface UseProfileState {
     profile: UserProfile | null;
     /** Whether the chat intake was completed */
     isDone: boolean;
+    /** Whether persisted profile state has been loaded from storage */
+    hasLoaded: boolean;
     /** Call when chat intake completes */
     setProfile: (p: UserProfile) => void;
     /** Clear session (re-take the intake) */
@@ -95,6 +97,7 @@ export function useProfileState(userId: string): UseProfileState {
     return {
         profile: state.profile,
         isDone: state.isDone,
+        hasLoaded,
         setProfile,
         clearProfile,
     };

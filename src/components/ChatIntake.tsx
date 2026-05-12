@@ -10,7 +10,6 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { STEPS, STEP_ORDER } from '../lib/steps';
 import type { UserProfile, ChatMessage, StepId } from '../lib/types';
 import { DEFAULT_PROFILE } from '../lib/types';
-import { formatDollar } from '../lib/parser';
 import { fetchLookup } from '../lib/dataService';
 import { salaryWithCOL } from '../lib/brain';
 import { generateAIResponse } from '../lib/geminiService';
@@ -123,26 +122,6 @@ function uid() {
     return Math.random().toString(36).slice(2, 9);
 }
 
-function buildSummary(profile: Partial<UserProfile>) {
-    const loc = profile.moveIntent ? profile.futureCity || 'New city' : profile.currentCity || '—';
-    const riskLabel = { conservative: 'Conservative', moderate: 'Moderate', aggressive: 'Aggressive' }[profile.riskProfile ?? 'moderate'];
-    const partnerLabel = profile.hasPartner ? 'With partner' : 'Solo';
-    const kidsLabel = { none: 'No kids planned', '5plus': 'Maybe in 5+ years', '2to3': 'Within 2–3 years', already: 'Already has kids' }[profile.kidsTimeline ?? 'none'];
-    const goalLabel = { travel: 'Travel', wedding: 'Wedding', house_down: 'Down payment', car: 'New car', none: 'None' }[profile.shortTermGoal ?? 'none'];
-    return [
-        { label: 'Age / Retirement', value: `${profile.age} → ${profile.retirementAge}` },
-        { label: 'Future Location', value: loc },
-        { label: 'Household', value: partnerLabel },
-        { label: 'Kids', value: kidsLabel },
-        { label: 'Career', value: profile.career || '—' },
-        { label: 'Salary', value: formatDollar(profile.salary ?? 0) + '/yr' },
-        { label: 'Starting Savings', value: formatDollar(profile.savings ?? 0) },
-        { label: 'Debt', value: (profile.debtAmount ?? 0) > 0 ? formatDollar(profile.debtAmount!) : 'Debt-free' },
-        { label: 'Risk Profile', value: riskLabel },
-        { label: 'Short-Term Goal', value: goalLabel },
-    ];
-}
-
 // ── Draft auto-save ──
 function draftStorageKey(userId: string | undefined) {
     return `wealthwise_draft_v1_${userId ?? 'guest'}`;
@@ -164,7 +143,12 @@ function clearDraft(userId: string | undefined) {
     try { localStorage.removeItem(draftStorageKey(userId)); } catch { /* noop */ }
 }
 
-export function ChatIntake() {
+interface ChatIntakeProps {
+    mode?: 'standalone' | 'embedded';
+    onComplete?: () => void;
+}
+
+export function ChatIntake({ mode = 'standalone', onComplete }: ChatIntakeProps) {
     const { setProfile: completeProfile } = useProfile();
     const router = useRouter();
     const userId = 'guest';
@@ -178,14 +162,26 @@ export function ChatIntake() {
     const [isTyping, setIsTyping] = useState(false);
     const [disabled, setDisabled] = useState(false);
     const [done, setDone] = useState(false);
+    const messagesRef = useRef<HTMLDivElement>(null);
     const bottomRef = useRef<HTMLDivElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
 
     const scrollToBottom = useCallback(() => {
         requestAnimationFrame(() => {
+            if (mode === 'embedded' && messagesRef.current) {
+                if (typeof messagesRef.current.scrollTo === 'function') {
+                    messagesRef.current.scrollTo({
+                        top: messagesRef.current.scrollHeight,
+                        behavior: 'smooth',
+                    });
+                } else {
+                    messagesRef.current.scrollTop = messagesRef.current.scrollHeight;
+                }
+                return;
+            }
             bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
         });
-    }, []);
+    }, [mode]);
 
     useEffect(() => { scrollToBottom(); }, [messages, isTyping, scrollToBottom]);
 
@@ -262,12 +258,12 @@ export function ChatIntake() {
                 setIsTyping(false);
                 setDone(true);
                 clearDraft(userId);
-                pushAI(`Your financial profile is ready.\n\nHere's a summary of what I learned. Your personalised plan is being built — just a moment.`);
-                setTimeout(() => {
-                    completeProfile(newProfile as UserProfile);
+                completeProfile(newProfile as UserProfile);
+                onComplete?.();
+                if (mode === 'standalone') {
                     router.push('/chat');
-                }, 2500);
-            }, 1000);
+                }
+            }, 700);
             return;
         }
 
@@ -332,7 +328,7 @@ export function ChatIntake() {
             setDisabled(false);
             pushAI(templateMsg, nextStep.quickReplies?.(newProfile));
         });
-    }, [completeProfile, currentStep, disabled, messages, profile, pushAI, pushVisualCard, router, userId]);
+    }, [completeProfile, currentStep, disabled, messages, mode, onComplete, profile, pushAI, pushVisualCard, router, userId]);
 
     const progress = done ? 100 : Math.round(((STEP_PROGRESS[currentStep] ?? 0) / TOTAL_STEPS) * 100);
 
@@ -349,22 +345,8 @@ export function ChatIntake() {
         !!(STEPS[currentStep]?.quickReplies) &&
         !(STEPS[currentStep]?.placeholder);
 
-    return (
-        <div className="intake-shell">
-            {/* Background image */}
-            <div className="intake-shell__bg" aria-hidden="true" />
-            <div className="intake-shell__bg-overlay" aria-hidden="true" />
-
-            {/* Top bar */}
-            <header className="intake-topbar">
-                <div className="intake-topbar__brand">
-                    <div className="intake-topbar__logo"><LogoMark size={28} /></div>
-                    <span className="intake-topbar__name">Wealth<span>wise</span> AI</span>
-                </div>
-            </header>
-
-            {/* Single-column chat */}
-            <div className="intake-layout intake-layout--single">
+    const chatPanel = (
+        <div className="intake-layout intake-layout--single">
                 <div className="intake-chat">
                     {/* Chat header */}
                     <div className="intake-chat__header">
@@ -384,7 +366,7 @@ export function ChatIntake() {
                     </div>
 
                     {/* Messages */}
-                    <div className="intake-chat__messages">
+                    <div className="intake-chat__messages" ref={messagesRef}>
                         {messages.map((msg, i) => {
                             if (isVisualCard(msg)) {
                                 return (
@@ -403,17 +385,6 @@ export function ChatIntake() {
                                         onQuickReply={handleSend}
                                         chipsDisabled={disabled}
                                     />
-                                    {msg.role === 'ai' && done && i === messages.length - 1 && (
-                                        <div className="intake-summary">
-                                            <div className="intake-summary__title">Profile Summary</div>
-                                            {buildSummary(profile).map(row => (
-                                                <div key={row.label} className="intake-summary__row">
-                                                    <span className="intake-summary__label">{row.label}</span>
-                                                    <span className="intake-summary__value">{row.value}</span>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    )}
                                 </div>
                             );
                         })}
@@ -483,6 +454,28 @@ export function ChatIntake() {
                     )}
                 </div>
             </div>
+    );
+
+    if (mode === 'embedded') {
+        return <div className="intake-embedded">{chatPanel}</div>;
+    }
+
+    return (
+        <div className="intake-shell">
+            {/* Background image */}
+            <div className="intake-shell__bg" aria-hidden="true" />
+            <div className="intake-shell__bg-overlay" aria-hidden="true" />
+
+            {/* Top bar */}
+            <header className="intake-topbar">
+                <div className="intake-topbar__brand">
+                    <div className="intake-topbar__logo"><LogoMark size={28} /></div>
+                    <span className="intake-topbar__name">Wealth<span>wise</span> AI</span>
+                </div>
+            </header>
+
+            {/* Single-column chat */}
+            {chatPanel}
         </div>
     );
 }

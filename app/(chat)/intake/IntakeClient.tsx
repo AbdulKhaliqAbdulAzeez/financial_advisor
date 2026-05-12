@@ -4,18 +4,19 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useProfile } from '@/contexts/ProfileContext';
 import { ChatIntake } from '@/components/ChatIntake';
+import Loading from '../../loading';
 
 export default function IntakeClient() {
-  const { profile, isDone } = useProfile();
+  const { profile, isDone, hasLoaded } = useProfile();
   const router = useRouter();
 
   useEffect(() => {
-    if (isDone && profile) {
+    if (hasLoaded && isDone && profile) {
       router.replace('/chat');
     }
-  }, [isDone, profile, router]);
+  }, [hasLoaded, isDone, profile, router]);
 
-  if (isDone && profile) return null;
+  if (!hasLoaded || (isDone && profile)) return <Loading />;
 
   return <ChatIntake />;
 }

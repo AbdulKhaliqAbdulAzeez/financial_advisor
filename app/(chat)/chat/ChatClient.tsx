@@ -1,20 +1,13 @@
 'use client';
 
-import { useEffect } from 'react';
 import { useProfile } from '@/contexts/ProfileContext';
-import { PostIntakeChat } from '@/components/PostIntakeChat';
-import { DEFAULT_PROFILE } from '@/lib/types';
+import { ChatLandingPage } from '@/components/ChatLandingPage';
+import Loading from '../../loading';
 
 export default function ChatClient() {
-  const { profile, setProfile } = useProfile();
+  const { hasLoaded } = useProfile();
 
-  useEffect(() => {
-    if (!profile) {
-      setProfile(DEFAULT_PROFILE);
-    }
-  }, [profile, setProfile]);
+  if (!hasLoaded) return <Loading />;
 
-  if (!profile) return null;
-
-  return <PostIntakeChat />;
+  return <ChatLandingPage />;
 }

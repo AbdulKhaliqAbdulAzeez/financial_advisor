@@ -16,9 +16,9 @@ function readSource(relPath: string): string {
 }
 
 describe('Sprint 3 — Page simplification (no prop-drilling)', () => {
-  it('Intake page is a thin wrapper without passing onComplete/onLogout/userId props', () => {
+  it('Intake page redirects to the canonical chat flow without prop-drilling', () => {
     const src = readSource('app/(chat)/intake/page.tsx');
-    expect(src).toMatch(/<(ChatIntake|IntakeClient)\s*\/>/);
+    expect(src).toMatch(/redirect\(['"]\/chat['"]\)/);
     expect(src).not.toMatch(/onComplete=/);
     expect(src).not.toMatch(/onLogout=/);
     expect(src).not.toMatch(/userId=/);
@@ -28,5 +28,20 @@ describe('Sprint 3 — Page simplification (no prop-drilling)', () => {
     const src = readSource('app/(chat)/chat/page.tsx');
     expect(src).toMatch(/<(PostIntakeChat|ChatClient)\s*\/>/);
     expect(src).not.toMatch(/profile=/);
+  });
+
+  it('Chat intake no longer renders the deprecated completion summary', () => {
+    const src = readSource('src/components/ChatIntake.tsx');
+    expect(src).not.toMatch(/Here's a summary of what I learned/);
+    expect(src).not.toMatch(/buildSummary/);
+    expect(src).not.toMatch(/intake-summary/);
+  });
+
+  it('Chat landing renders the embedded post-intake chat without popup handoff', () => {
+    const src = readSource('src/components/ChatLandingPage.tsx');
+    expect(src).toMatch(/<PostIntakeChat\s+mode=["']embedded["']/);
+    expect(src).not.toMatch(/FloatingAdvisorChat/);
+    expect(src).not.toMatch(/advisorOpen/);
+    expect(src).not.toMatch(/chat_prefill/);
   });
 });

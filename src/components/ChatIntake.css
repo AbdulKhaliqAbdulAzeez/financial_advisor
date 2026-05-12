@@ -194,6 +194,26 @@
     max-width: 740px;
 }
 
+.intake-embedded {
+    width: 100%;
+    display: flex;
+    align-items: stretch;
+}
+
+.intake-embedded .intake-layout {
+    max-width: 860px;
+    width: 100%;
+    min-height: 0;
+    padding: 0;
+    flex: 1;
+}
+
+.intake-embedded .intake-chat {
+    min-height: calc(100svh - 80px);
+    max-height: calc(100svh - 80px);
+    background: rgba(12, 17, 26, 0.82);
+}
+
 /* Legacy preview pane (hidden in new design) */
 .intake-layout__chat { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .intake-layout__preview { display: none; }

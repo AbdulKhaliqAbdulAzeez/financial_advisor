@@ -10,8 +10,11 @@ import { usePathname, useRouter } from 'next/navigation';
 import type { ChatMessage } from '../lib/types';
 import { generateFreeformResponse, type ChatResponse } from '../lib/geminiService';
 import { MessageBubble } from './chat/MessageBubble';
+import { ChatVisualization } from './chat/ChatVisualization';
 import { TypingIndicator } from './chat/TypingIndicator';
 import { useProfile } from '../contexts/ProfileContext';
+import { ChatHero } from './ChatHero';
+import { buildPostIntakeRecapMessage, POST_INTAKE_RECAP_VISUALIZATIONS } from './postIntakeRecap';
 import './ChatIntake.css';
 import './PostIntakeChat.css';
 
@@ -28,18 +31,19 @@ const SUGGESTED_QUESTIONS = [
     'How much tax will I owe this year?',
 ];
 
-export function PostIntakeChat() {
+const GUEST_INTAKE_DRAFT_KEY = 'wealthwise_draft_v1_guest';
+
+interface PostIntakeChatProps {
+    mode?: 'page' | 'embedded';
+}
+
+export function PostIntakeChat({ mode = 'page' }: PostIntakeChatProps) {
     const { profile: profileOrNull, clearProfile } = useProfile();
-    // Profile is guaranteed non-null by the chat page guard
-    const profile = profileOrNull!;
+    const profile = profileOrNull;
     const pathname = usePathname();
     const router = useRouter();
     const [messages, setMessages] = useState<ChatMessage[]>([
-        {
-            id: 'welcome',
-            role: 'ai',
-            text: `Welcome back! 💎 I've got your full financial profile loaded and I have access to live market data, housing prices, tax calculators, and more. Ask me anything about your finances — I'm here to help!`,
-        },
+        buildPostIntakeRecapMessage('welcome'),
     ]);
     const [input, setInput] = useState('');
     const [isTyping, setIsTyping] = useState(false);
@@ -47,6 +51,8 @@ export function PostIntakeChat() {
     /** true when the last AI response came from the fallback template (Gemini unreachable) */
     const [aiFallback, setAiFallback] = useState(false);
     const [showResetConfirm, setShowResetConfirm] = useState(false);
+    const [showVisualDrawer, setShowVisualDrawer] = useState(false);
+    const [visualDrawerInput, setVisualDrawerInput] = useState('');
 
     useEffect(() => {
         const prefill = sessionStorage.getItem('chat_prefill');
@@ -62,6 +68,7 @@ export function PostIntakeChat() {
     // Handle user editing a previously sent message.
     // Trims everything after the edited message and re-sends to AI.
     const handleEdit = useCallback(async (msgId: string, newText: string) => {
+        if (!profile) return;
         // Build trimmed history up to (and including) the edited message
         const msgIdx = messages.findIndex(m => m.id === msgId);
         if (msgIdx === -1) return;
@@ -72,6 +79,7 @@ export function PostIntakeChat() {
         setMessages(trimmedHistory);
         setIsTyping(true);
         setLastToolsUsed([]);
+        setAiFallback(false);
         try {
             const response = await generateFreeformResponse(newText, profile, trimmedHistory);
             setLastToolsUsed(response.toolsUsed || []);
@@ -87,22 +95,62 @@ export function PostIntakeChat() {
     }, [messages, profile]);
     const scrollRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
+    const visualDrawerRef = useRef<HTMLDivElement>(null);
+    const visualDrawerInputRef = useRef<HTMLTextAreaElement>(null);
 
-    const scrollToChat = useCallback(() => {
-        const body = document.querySelector('.pc-body');
-        body?.scrollIntoView({ behavior: 'smooth' });
-    }, []);
+    const handleResetPlan = useCallback(() => {
+        setShowResetConfirm(false);
+        try {
+            sessionStorage.removeItem('chat_prefill');
+            localStorage.removeItem(GUEST_INTAKE_DRAFT_KEY);
+        } catch {
+            // Storage can be unavailable in private browsing or server-like test environments.
+        }
+        setMessages([]);
+        setInput('');
+        setLastToolsUsed([]);
+        setAiFallback(false);
+        clearProfile();
+        if (mode === 'page') {
+            router.push('/chat');
+        }
+    }, [clearProfile, mode, router]);
 
     // Auto-scroll on new messages
     useEffect(() => {
         if (messages.length > 1 || isTyping) {
-            // Scroll the window to the bottom since we use natural scroll
-            window.scrollTo({
-                top: document.documentElement.scrollHeight,
-                behavior: 'smooth'
-            });
+            if (mode === 'embedded') {
+                if (scrollRef.current) {
+                    if (typeof scrollRef.current.scrollTo === 'function') {
+                        scrollRef.current.scrollTo({
+                            top: scrollRef.current.scrollHeight,
+                            behavior: 'smooth',
+                        });
+                    } else {
+                        scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+                    }
+                }
+            } else {
+                window.scrollTo({
+                    top: document.documentElement.scrollHeight,
+                    behavior: 'smooth'
+                });
+            }
         }
-    }, [messages, isTyping]);
+    }, [messages, isTyping, mode]);
+
+    useEffect(() => {
+        if (!showVisualDrawer) return;
+
+        window.requestAnimationFrame(() => {
+            visualDrawerRef.current?.scrollIntoView({
+                block: 'nearest',
+                inline: 'nearest',
+                behavior: 'smooth',
+            });
+            visualDrawerInputRef.current?.focus({ preventScroll: true });
+        });
+    }, [showVisualDrawer]);
 
     // Tool name → friendly label
     const toolLabels: Record<string, string> = useMemo(() => ({
@@ -121,13 +169,14 @@ export function PostIntakeChat() {
 
     const handleSend = useCallback(async (text?: string) => {
         const msg = (text ?? input).trim();
-        if (!msg || isTyping) return;
+        if (!msg || isTyping || !profile) return;
 
         setInput('');
         const userMsg: ChatMessage = { id: `u-${Date.now()}`, role: 'user', text: msg };
         setMessages(prev => [...prev.map(message => ({ ...message, quickReplies: undefined })), userMsg]);
         setIsTyping(true);
         setLastToolsUsed([]);
+        setAiFallback(false);
 
         try {
             const allMessages = [...messages, userMsg];
@@ -159,6 +208,15 @@ export function PostIntakeChat() {
         }
     }, [input, isTyping, messages, profile]);
 
+    const handleVisualDrawerSend = useCallback(() => {
+        const msg = visualDrawerInput.trim();
+        if (!msg || isTyping) return;
+
+        setVisualDrawerInput('');
+        setShowVisualDrawer(false);
+        handleSend(msg);
+    }, [handleSend, isTyping, visualDrawerInput]);
+
     const handleKeyDown = (e: React.KeyboardEvent) => {
         if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
@@ -166,56 +224,106 @@ export function PostIntakeChat() {
         }
     };
 
-    return (
-        <div className="pc-shell">
-            {/* Ambient gradient blobs */}
-            <div className="pc-ambient" aria-hidden="true">
-                <div className="pc-blob pc-blob--teal" />
-                <div className="pc-blob pc-blob--purple" />
+    const handleVisualDrawerKeyDown = (e: React.KeyboardEvent) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            handleVisualDrawerSend();
+        }
+    };
+
+    if (!profile) {
+        return (
+            <div className={mode === 'embedded' ? 'pc-embedded-shell' : 'pc-shell'}>
+                <div className="pc-profile-missing" role="status">
+                    Your profile is not loaded yet. Complete the intake to start the advisor.
+                </div>
             </div>
+        );
+    }
 
-            {/* Sticky/Floating Reset Button */}
-            <button 
-                type="button" 
-                className="pc-floating-reset" 
-                onClick={() => setShowResetConfirm(true)}
-                title="Reset Plan"
-                aria-label="Reset Plan"
-            >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                    <path d="M3 3v5h5" />
-                </svg>
-            </button>
-
-            <section className="pc-hero" aria-labelledby="chat-hero-title">
-                <div className="pc-hero__media" aria-hidden="true" />
-                <div className="pc-hero__overlay" aria-hidden="true" />
-                <div className="pc-hero__content">
-                    <div className="pc-hero__topline">
-                        <p className="pc-hero__eyebrow">AI Financial Advisor</p>
-                        <span className="pc-hero__user">Local plan activated</span>
+    const panel = (
+        <>
+            {mode === 'embedded' && (
+                <div className="pc-embedded-header">
+                    <div>
+                        <h2>Wealthwise Advisor</h2>
+                        <p>Ask follow-up questions about your plan.</p>
                     </div>
-                    <h1 id="chat-hero-title" className="pc-hero__title">Build a financial plan you can actually use.</h1>
-                    <p className="pc-hero__subtitle">
-                        Wealthwise AI turns your profile into projections, action steps, live data checks,
-                        and an advisor chat that can explain every tradeoff.
-                    </p>
-                    <div className="pc-hero__pills" aria-label="Advisor capabilities">
-                        <span>Live market data</span>
-                        <span>Tax and housing tools</span>
-                        <span>Personal projections</span>
+                    <div className="pc-embedded-header__actions">
+                        <button
+                            type="button"
+                            className="pc-show-visuals-btn"
+                            onClick={() => setShowVisualDrawer(true)}
+                            aria-label="Show financial visuals"
+                        >
+                            Show visuals
+                        </button>
+                        <button
+                            type="button"
+                            className="pc-embedded-header__icon"
+                            onClick={() => setShowResetConfirm(true)}
+                            title="Reset Plan"
+                            aria-label="Reset Plan"
+                        >
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                                <path d="M3 3v5h5" />
+                            </svg>
+                        </button>
                     </div>
                 </div>
+            )}
 
-                {/* Scroll hint */}
-                <button type="button" className="pc-hero__scroll-hint" onClick={scrollToChat} aria-label="Scroll to chat">
-                    <span className="pc-hero__scroll-text">Start chatting</span>
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M7 13l5 5 5-5M7 6l5 5 5-5" />
-                    </svg>
-                </button>
-            </section>
+            {showVisualDrawer && (
+                <div ref={visualDrawerRef} className="pc-visual-drawer" role="dialog" aria-modal="false" aria-label="Financial visuals">
+                    <div className="pc-visual-drawer__header">
+                        <div>
+                            <h2>Financial visuals</h2>
+                            <p>Your core plan views.</p>
+                        </div>
+                        <button
+                            type="button"
+                            className="pc-visual-drawer__close"
+                            onClick={() => setShowVisualDrawer(false)}
+                            aria-label="Close financial visuals"
+                        >
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M18 6 6 18" />
+                                <path d="m6 6 12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                    <div className="pc-visual-drawer__body">
+                        {POST_INTAKE_RECAP_VISUALIZATIONS.map((visualization) => (
+                            <ChatVisualization key={visualization.type} type={visualization.type} />
+                        ))}
+                    </div>
+                    <div className="pc-visual-drawer__chat" aria-label="Ask about financial visuals">
+                        <textarea
+                            ref={visualDrawerInputRef}
+                            className="pc-visual-drawer__textarea"
+                            placeholder="Ask about these visuals..."
+                            value={visualDrawerInput}
+                            onChange={e => setVisualDrawerInput(e.target.value)}
+                            onKeyDown={handleVisualDrawerKeyDown}
+                            rows={2}
+                            disabled={isTyping}
+                            aria-label="Ask about these visuals"
+                        />
+                        <button
+                            type="button"
+                            className="pc-visual-drawer__send"
+                            disabled={!visualDrawerInput.trim() || isTyping}
+                            onClick={handleVisualDrawerSend}
+                            aria-label="Send visual question"
+                        >
+                            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                                <path d="M9 14V4M4 9l5-5 5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            )}
 
             {showResetConfirm && (
                 <div className="pc-reset-modal" role="dialog" aria-modal="true" aria-labelledby="pc-reset-title">
@@ -234,10 +342,8 @@ export function PostIntakeChat() {
                 </div>
             )}
 
-            {/* Body */}
             <div className="pc-body">
                 <div className="pc-inner">
-                    {/* AI unavailable banner */}
                     {aiFallback && (
                         <div className="pc-fallback" role="alert">
                             <p>
@@ -255,7 +361,6 @@ export function PostIntakeChat() {
                         </div>
                     )}
 
-                    {/* Messages */}
                     <div className="pc-messages" ref={scrollRef} aria-live="polite" aria-label="Chat messages">
                         {messages.map(msg => (
                             <MessageBubble
@@ -267,7 +372,6 @@ export function PostIntakeChat() {
                             />
                         ))}
 
-                        {/* Tool-use badges */}
                         {lastToolsUsed.length > 0 && !isTyping && (
                             <div className="pc-tools" aria-label="Tools used">
                                 {lastToolsUsed.map((tool, i) => (
@@ -276,7 +380,6 @@ export function PostIntakeChat() {
                             </div>
                         )}
 
-                        {/* Suggested questions — shown only on the welcome message */}
                         {messages.length === 1 && !isTyping && (
                             <div className="pc-suggestions">
                                 <p className="pc-suggestions__label">Try asking</p>
@@ -298,7 +401,6 @@ export function PostIntakeChat() {
                         {isTyping && <TypingIndicator />}
                     </div>
 
-                    {/* Input area */}
                     <div className="pc-input-area">
                         <textarea
                             ref={inputRef}
@@ -325,6 +427,37 @@ export function PostIntakeChat() {
                     </div>
                 </div>
             </div>
+        </>
+    );
+
+    if (mode === 'embedded') {
+        return <div className="pc-embedded-shell">{panel}</div>;
+    }
+
+    return (
+        <div className="pc-shell">
+            {/* Ambient gradient blobs */}
+            <div className="pc-ambient" aria-hidden="true">
+                <div className="pc-blob pc-blob--teal" />
+                <div className="pc-blob pc-blob--purple" />
+            </div>
+
+            {/* Sticky/Floating Reset Button */}
+            <button 
+                type="button" 
+                className="pc-floating-reset" 
+                onClick={() => setShowResetConfirm(true)}
+                title="Reset Plan"
+                aria-label="Reset Plan"
+            >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                    <path d="M3 3v5h5" />
+                </svg>
+            </button>
+
+            <ChatHero isProfileReady />
+            {panel}
         </div>
     );
 }

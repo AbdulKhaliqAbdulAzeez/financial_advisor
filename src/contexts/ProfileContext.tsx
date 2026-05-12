@@ -13,6 +13,8 @@ interface ProfileContextValue {
   profile: UserProfile | null;
   /** Whether the chat intake was completed */
   isDone: boolean;
+  /** Whether persisted profile state has been loaded from storage */
+  hasLoaded: boolean;
   /** Call when chat intake completes */
   setProfile: (p: UserProfile) => void;
   /** Clear session (re-take the intake) */
@@ -28,10 +30,10 @@ export function ProfileProvider({
   userId: string;
   children: ReactNode;
 }) {
-  const { profile, isDone, setProfile, clearProfile } = useProfileState(userId);
+  const { profile, isDone, hasLoaded, setProfile, clearProfile } = useProfileState(userId);
 
   return (
-    <ProfileContext.Provider value={{ profile, isDone, setProfile, clearProfile }}>
+    <ProfileContext.Provider value={{ profile, isDone, hasLoaded, setProfile, clearProfile }}>
       {children}
     </ProfileContext.Provider>
   );

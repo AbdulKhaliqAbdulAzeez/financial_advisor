@@ -21,10 +21,11 @@ import type { UserProfile } from '../../src/lib/types';
 
 /* Helper: a component that reads useProfile and shows result */
 function ProfileProbe() {
-  const { profile, setProfile, clearProfile } = useProfile();
+  const { profile, hasLoaded, setProfile, clearProfile } = useProfile();
   return (
     <div>
       <span data-testid="profile-probe">{profile ? profile.career : 'null'}</span>
+      <span data-testid="loaded-probe">{String(hasLoaded)}</span>
       <button onClick={() => setProfile({ career: 'Engineering' } as UserProfile)}>set</button>
       <button onClick={() => clearProfile()}>clear</button>
     </div>
@@ -59,6 +60,7 @@ describe('Sprint 2 — ProfileContext', () => {
       </ProfileProvider>,
     );
     expect(screen.getByTestId('profile-probe').textContent).toBe('null');
+    expect(screen.getByTestId('loaded-probe').textContent).toBe('true');
   });
 
   it('updates profile via setProfile', async () => {
